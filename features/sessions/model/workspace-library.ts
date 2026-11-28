@@ -108,6 +108,6 @@ export function librarySessions(connections: ConnectionRecord[], projectSessions
       });
     }
   }
-  return [...rows.values()].sort((a, b) => Number(b.current) - Number(a.current)
-    || Number(b.status.type !== 'idle') - Number(a.status.type !== 'idle') || b.session.time.updated - a.session.time.updated || sessionKey(a).localeCompare(sessionKey(b)));
+  return [...rows.values()].sort((a, b) => Number(b.status.type !== 'idle') - Number(a.status.type !== 'idle')
+    || b.session.time.updated - a.session.time.updated || sessionKey(a).localeCompare(sessionKey(b)));
 }
