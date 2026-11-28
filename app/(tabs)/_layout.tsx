@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Platform, Text, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { wechatLayout } from '@/runtime/workspace';
+
 import { HapticTab } from '@/runtime/shell/haptic-tab';
 import { IconSymbol } from '@/shared/ui/icon-symbol';
 import { UpdateBanner } from '@/features/updates/index';
@@ -15,12 +17,16 @@ import { Icon } from '@/shared/ui/icon';
 import { useWorkspaces } from '@/runtime/workspace';
 
 export default function TabLayout() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const updates = useUpdates();
   const palette = usePalette();
   const count = useWorkspaces().mission.counts.attention;
+  // The WeChat-style build relabels the first tab to Sessions in the UI; the
+  // committed i18n strings stay at the upstream value so E2E tests and other
+  // locales are untouched.
+  const chatTabName = wechatLayout ? (i18n.language.startsWith('zh') ? '会话' : 'Sessions') : t('common:tabs.chat');
   const selected = (route: string) => route === '/' ? pathname === '/' || pathname.startsWith('/session/') : pathname.startsWith(route);
   const iconColor = (route: string, color: ColorValue) => Platform.OS === 'web' || typeof color !== 'string' ? selected(route) ? palette.text : palette.tabIconDefault : color;
   const label = (route: string, value: string) => function TabLabel({ color }: { color: ColorValue }) {
@@ -54,7 +60,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'OpenCode Mobile',
-          tabBarLabel: label('/', t('common:tabs.chat')),
+          tabBarLabel: label('/', chatTabName),
           tabBarIcon: ({ color }) => <IconSymbol size={28} name="message.fill" color={iconColor('/', color)} />,
           tabBarButton: (props) => <HapticTab {...props} route="/" />,
         }}
