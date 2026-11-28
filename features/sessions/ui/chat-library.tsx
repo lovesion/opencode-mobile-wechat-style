@@ -24,7 +24,7 @@ import { sessionKey, workspaceKey } from '@/shared/contracts/workspace';
 import type { LibrarySession } from '@/features/sessions/model/workspace-library';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 
-export function ChatLibrary({ visible, onClose, onNewChat, variant = 'sheet' }: { visible: boolean; onClose: () => void; onNewChat: () => void; variant?: 'sheet' | 'page' }) {
+export function ChatLibrary({ visible, onClose, onNewChat, variant = 'sheet', onOpen, onOpenAsync }: { visible: boolean; onClose: () => void; onNewChat: () => void; variant?: 'sheet' | 'page'; onOpen?: () => void; onOpenAsync?: (key: string, action: () => Promise<unknown>) => void }) {
   const { t } = useTranslation();
   const palette = usePalette();
   const { activeProject } = useProjects();
@@ -88,7 +88,17 @@ export function ChatLibrary({ visible, onClose, onNewChat, variant = 'sheet' }: 
       ]}>
         <Pressable accessibilityRole="button" accessibilityState={{ selected: current, busy: inFlight }}
           accessibilityLabel={`${t('chat:library.open', { title: label })}, ${row.serverName}, ${row.projectPath}${row.unread ? `, ${t('chat:library.unread')}` : ''}`} accessibilityHint={t('chat:library.swipeChatActions')}
-          onPress={() => void run(key, () => registry.navigate(row), close)}
+          onPress={() => {
+            if (variant === 'page') {
+              // WeChat-style list: flick straight into the chat and bind the
+              // session in the background. Waiting on navigate() reorders the
+              // visible list (focus moves) so the tapped row flashes away.
+              onOpen?.();
+              if (onOpenAsync) void onOpenAsync(key, () => registry.navigate(row));
+              return;
+            }
+            void run(key, () => registry.navigate(row), close);
+          }}
           className={cn(stylesClasses.row)} style={({ pressed }) => [{ borderColor: current ? palette.tint : palette.border, backgroundColor: current ? palette.background : 'transparent' }, pressed && styles.rowPressed]}>
           {inFlight ? <Spinner size={20} color={palette.tint} testID="chat-library-busy" />
             : <MaterialCommunityIcons name={current ? 'check-circle' : row.favorite ? 'star' : running ? 'progress-clock' : 'message-outline'} size={20} color={current || running || row.favorite || row.unread ? palette.tint : palette.muted} />}

@@ -29,7 +29,14 @@ export function SessionListScreen() {
 
   return (
     <View className={cn('flex-1 bg-background px-4')} style={{ paddingTop: insets.top + 8 }}>
-      <ChatLibrary variant="page" visible onClose={openChat} onNewChat={newChat} />
+      <ChatLibrary
+        variant="page"
+        visible
+        onClose={openChat}
+        onNewChat={newChat}
+        onOpen={openChat}
+        onOpenAsync={(_, action) => { void action().catch(() => undefined); }}
+      />
     </View>
   );
 }
