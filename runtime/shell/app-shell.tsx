@@ -221,6 +221,7 @@ function RootNavigator() {
       <Stack.Protected guard={onboardingCompleted} redirectTo="/onboarding">
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="session/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="chat" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={onboardingVisible}>
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
