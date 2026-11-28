@@ -35,7 +35,14 @@ export function SessionListScreen() {
         onClose={openChat}
         onNewChat={newChat}
         onOpen={openChat}
-        onOpenAsync={(_, action) => { void action().catch(() => undefined); }}
+        onOpenAsync={(_, action) => {
+          // The list flips focus and re-sorts when the tapped row becomes the
+          // current session. Defer that until the push transition has covered
+          // the list, so the reorder happens off-screen instead of flashing.
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            void action().catch(() => undefined);
+          }));
+        }}
       />
     </View>
   );
