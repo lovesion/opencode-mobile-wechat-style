@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { useCurrentSession } from '@/features/sessions/context';
-import { useBootState as useOnboarding } from '@/runtime/workspace';
+import { useBootState as useOnboarding, wechatLayout } from '@/runtime/workspace';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 
 export default function SessionDeepLinkScreen() {
@@ -45,7 +45,7 @@ export default function SessionDeepLinkScreen() {
       .then((result) => {
         if (!isActive) return;
         if (result.ok) {
-          router.replace('/chat');
+          router.replace(wechatLayout ? '/chat' : '/(tabs)');
           return;
         }
         setError(result.error);
