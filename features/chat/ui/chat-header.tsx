@@ -13,7 +13,7 @@ import { Pressable, View } from 'react-native';
 
 import { useRouter } from 'expo-router';
 import type { SessionActivityKind } from '@/features/sessions/index';
-import { wechatLayout } from '@/runtime/shell/layout-mode';
+import { wechatLayout } from '@/runtime/workspace';
 import { useDismissOnBack } from '@/shared/ui/hooks/use-dismiss-on-back';import { Colors } from '@/shared/ui/theme/theme';
 import { getFormatLocale } from '@/shared/i18n/index';
 import type { Session } from '@/shared/protocol/opencode/types';
