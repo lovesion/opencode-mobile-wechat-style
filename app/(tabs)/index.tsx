@@ -1,1 +1,1 @@
-export { ChatLandingScreen as default } from '@/features/chat/index';
+export { SessionListScreen as default } from '@/features/sessions/index';

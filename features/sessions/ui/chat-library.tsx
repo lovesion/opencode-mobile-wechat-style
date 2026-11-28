@@ -7,10 +7,10 @@ import { Button } from '@/shared/ui/button';
 import { Icon } from '@/shared/ui/icon';
 import { FlashList } from '@shopify/flash-list';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '@/shared/ui/switch';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { SwipeRow } from '@/shared/ui/swipe-row';
 
@@ -24,12 +24,15 @@ import { sessionKey, workspaceKey } from '@/shared/contracts/workspace';
 import type { LibrarySession } from '@/features/sessions/model/workspace-library';
 import { usePalette } from '@/shared/ui/theme/use-palette';
 
-export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean; onClose: () => void; onNewChat: () => void }) {
+export function ChatLibrary({ visible, onClose, onNewChat, variant = 'sheet' }: { visible: boolean; onClose: () => void; onNewChat: () => void; variant?: 'sheet' | 'page' }) {
   const { t } = useTranslation();
   const palette = usePalette();
   const { activeProject } = useProjects();
   const { chatPreferences, updateChatPreferences } = useWorkspacePreferences();
   const registry = useWorkspaces();
+  // Mission control already resolves per-session permission/question/running
+  // state by the same workspace key, so rows reuse it instead of polling again.
+  const missionByKey = useMemo(() => new Map(registry.mission.rows.map((entry) => [entry.key, entry])), [registry.mission.rows]);
   const library = useWorkspaceLibrary(visible);
   const multipleServers = library.servers.length > 1;
   const [projectVisible, setProjectVisible] = useState(false);
@@ -63,63 +66,96 @@ export function ChatLibrary({ visible, onClose, onNewChat }: { visible: boolean;
     const label = row.session.title || t('chat:library.untitledChat');
     const running = row.status.type !== 'idle';
     const inFlight = busy === key;
+    // The page is left immediately after a tap, so marking the row as current
+    // would paint a check mark and then navigate away — a visible flicker.
+    const current = row.current && variant !== 'page';
+    const mission = missionByKey.get(key);
+    // One dot per row, most urgent wins: needs you > working > failed > unread.
+    const signal = mission && !mission.stale && (mission.permission || mission.question)
+      ? { kind: 'attention', color: palette.warning }
+      : mission && !mission.stale && mission.status === 'running'
+        ? { kind: 'running', color: palette.success }
+        : mission && !mission.stale && mission.status === 'failed'
+          ? { kind: 'failed', color: palette.danger }
+          : row.unread
+            ? { kind: 'unread', color: palette.tint }
+            : undefined;
     return <View className={cn("pb-2")}>
       <SwipeRow title={label} actions={[
         { label: t('chat:library.rename'), icon: 'pencil-outline', onPress: () => { setRenaming(row); setTitle(label); setError(undefined); } },
         { label: t(row.favorite ? 'chat:library.unfavorite' : 'chat:library.favorite'), icon: row.favorite ? 'star-off-outline' : 'star-outline', onPress: () => void run(key, () => library.manage(row, 'favorite', row.session.title)) },
         { label: t('common:actions.delete'), icon: 'delete-outline', onPress: () => void run(key, () => library.manage(row, 'delete')) },
       ]}>
-        <Pressable accessibilityRole="button" accessibilityState={{ selected: row.current, busy: inFlight }}
+        <Pressable accessibilityRole="button" accessibilityState={{ selected: current, busy: inFlight }}
           accessibilityLabel={`${t('chat:library.open', { title: label })}, ${row.serverName}, ${row.projectPath}${row.unread ? `, ${t('chat:library.unread')}` : ''}`} accessibilityHint={t('chat:library.swipeChatActions')}
           onPress={() => void run(key, () => registry.navigate(row), close)}
-          className={cn(stylesClasses.row)} style={[{ borderColor: row.current ? palette.tint : palette.border, backgroundColor: row.current ? palette.background : 'transparent' }]}>
+          className={cn(stylesClasses.row)} style={({ pressed }) => [{ borderColor: current ? palette.tint : palette.border, backgroundColor: current ? palette.background : 'transparent' }, pressed && styles.rowPressed]}>
           {inFlight ? <Spinner size={20} color={palette.tint} testID="chat-library-busy" />
-            : <MaterialCommunityIcons name={row.current ? 'check-circle' : row.favorite ? 'star' : running ? 'progress-clock' : 'message-outline'} size={20} color={row.current || running || row.favorite || row.unread ? palette.tint : palette.muted} />}
+            : <MaterialCommunityIcons name={current ? 'check-circle' : row.favorite ? 'star' : running ? 'progress-clock' : 'message-outline'} size={20} color={current || running || row.favorite || row.unread ? palette.tint : palette.muted} />}
           <View className={cn(stylesClasses.copy)}>
             <View className={cn(stylesClasses.titleLine)}>{row.favorite && row.current ? <MaterialCommunityIcons name="star" size={14} color={palette.tint} /> : null}<Text numberOfLines={1} className={cn(stylesClasses.title, "text-foreground")}>{label}</Text></View>
             <View className={cn(stylesClasses.metaLine)}>
+              {row.unread ? <Text numberOfLines={1} className={cn(stylesClasses.unreadChip)} style={{ color: palette.tint, borderColor: palette.tint }}>{t('chat:library.unread')}</Text> : null}
               {multipleServers ? <Text testID="chat-library-server-chip" numberOfLines={1} className={cn(stylesClasses.chip, "text-muted-foreground border-border")}>{row.serverName}</Text> : null}
               <Text numberOfLines={1} className={cn(stylesClasses.metaText, "text-muted-foreground")}>{row.projectPath.split('/').pop()}{' · '}{row.preview || (running ? t('chat:library.running') : formatRelativeTime(row.session.time.updated))}</Text>
             </View>
           </View>
+          {signal ? <View accessible={false} testID={`chat-row-signal-${signal.kind}`} className={cn(stylesClasses.signalDot)} style={{ backgroundColor: signal.color }} /> : null}
         </Pressable>
       </SwipeRow>
     </View>;
   }
+  const body = <>
+    <TextField testID="chat-library-search" label={t('chat:library.searchPlaceholder')} placeholder={t('chat:library.searchPlaceholder')} value={query} onChangeText={setQuery}></TextField>
+    <View className={cn(stylesClasses.filters)}>
+      {multipleServers ? <View className={cn("flex-1")}><WorkspaceSelect title={t('common:servers.allServers')} value={serverFilter} testID="chat-server-filter" options={[{ value: '', label: t('common:servers.allServers') }, ...library.servers.map((entry) => ({ value: entry.id, label: entry.name }))]} onChange={(value) => { setServer(value); setProject(''); }} /></View> : null}
+      <View className={cn("flex-1")}><WorkspaceSelect title={t('common:servers.allProjects')} value={project} testID="chat-project-filter" options={[{ value: '', label: t('common:servers.allProjects') }, ...projectOptions]} onChange={setProject} /></View>
+    </View>
+    <View className={cn(stylesClasses.filters)}><Text className={cn("text-muted-foreground flex-1")}>{t('chat:library.swipeHint').replace(/^\s*·\s*/, '')}</Text><Text>{t('chat:library.hideSubagents')}</Text>
+      <Switch testID="chat-hide-subagents" accessibilityLabel={t('chat:library.hideSubagentChats')} checked={Boolean(chatPreferences.hideSubagentChats)} onCheckedChange={(hideSubagentChats) => updateChatPreferences({ hideSubagentChats })} /></View>
+    {error ? <Text accessibilityRole="alert" className={cn("text-destructive")}>{error}</Text> : null}
+    {renaming ? (() => {
+      const renameBusy = busy === sessionKey(renaming);
+      const canSave = title.trim().length > 0 && !renameBusy;
+      const cancel = () => { setRenaming(undefined); setTitle(''); setError(undefined); };
+      const save = () => {
+        if (!canSave) return;
+        void run(sessionKey(renaming), () => library.manage(renaming, 'rename', title.trim()), () => { setRenaming(undefined); setTitle(''); });
+      };
+      return <View className={cn(stylesClasses.renameForm, "border-border bg-background")}>
+        <TextField testID="chat-library-title-input" autoFocus label={t('chat:library.rename')} returnKeyType="done" value={title} onChangeText={setTitle} onSubmitEditing={save}></TextField>
+        <View className={cn(stylesClasses.renameActions)}>
+          <Button disabled={renameBusy} onPress={cancel} variant="ghost"><Text>{t('common:actions.cancel')}</Text></Button>
+          <Button disabled={!canSave} onPress={save} variant="default">{renameBusy ? <Spinner size="small" /> : null}<Text>{t('common:actions.save')}</Text></Button>
+        </View>
+      </View>;
+    })() : null}
+    <FlashList data={rows} extraData={busy} keyExtractor={sessionKey} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" renderItem={({ item }) => renderRow(item)}
+      ListEmptyComponent={<Text style={{ color: palette.muted }}>{t(query.trim() ? 'chat:library.noMatchingChats' : 'chat:library.noChats')}</Text>} />
+    <Button disabled={Boolean(busy)} onPress={onNewChat} variant="ghost"><Icon name={"plus"} size={20} /><Text>{t('chat:library.newChat')}</Text></Button>
+  </>;
   return <>
-    <OverlaySheet visible={visible && !projectVisible} title={t('chat:library.title')} testID="chat-library" scrollable={false} onClose={close}
-      headerAction={<ProjectPickerButton onPress={() => setProjectVisible(true)} />}>
-      <TextField testID="chat-library-search" label={t('chat:library.searchPlaceholder')} placeholder={t('chat:library.searchPlaceholder')} value={query} onChangeText={setQuery}></TextField>
-      <View className={cn(stylesClasses.filters)}>
-        {multipleServers ? <View className={cn("flex-1")}><WorkspaceSelect title={t('common:servers.allServers')} value={serverFilter} testID="chat-server-filter" options={[{ value: '', label: t('common:servers.allServers') }, ...library.servers.map((entry) => ({ value: entry.id, label: entry.name }))]} onChange={(value) => { setServer(value); setProject(''); }} /></View> : null}
-        <View className={cn("flex-1")}><WorkspaceSelect title={t('common:servers.allProjects')} value={project} testID="chat-project-filter" options={[{ value: '', label: t('common:servers.allProjects') }, ...projectOptions]} onChange={setProject} /></View>
+    {variant === 'page' ? (
+      <View className={cn(stylesClasses.page)}>
+        <View className={cn(stylesClasses.pageHeader)}>
+          <Text className={cn(stylesClasses.pageTitle, "text-foreground")} variant="title">{t('chat:library.title')}</Text>
+          <ProjectPickerButton onPress={() => setProjectVisible(true)} />
+        </View>
+        <View className={cn(stylesClasses.pageBody)}>{body}</View>
       </View>
-      <View className={cn(stylesClasses.filters)}><Text className={cn("text-muted-foreground flex-1")}>{t('chat:library.swipeHint').replace(/^\s*·\s*/, '')}</Text><Text>{t('chat:library.hideSubagents')}</Text>
-        <Switch testID="chat-hide-subagents" accessibilityLabel={t('chat:library.hideSubagentChats')} checked={Boolean(chatPreferences.hideSubagentChats)} onCheckedChange={(hideSubagentChats) => updateChatPreferences({ hideSubagentChats })} /></View>
-      {error ? <Text accessibilityRole="alert" className={cn("text-destructive")}>{error}</Text> : null}
-      {renaming ? (() => {
-        const renameBusy = busy === sessionKey(renaming);
-        const canSave = title.trim().length > 0 && !renameBusy;
-        const cancel = () => { setRenaming(undefined); setTitle(''); setError(undefined); };
-        const save = () => {
-          if (!canSave) return;
-          void run(sessionKey(renaming), () => library.manage(renaming, 'rename', title.trim()), () => { setRenaming(undefined); setTitle(''); });
-        };
-        return <View className={cn(stylesClasses.renameForm, "border-border bg-background")}>
-          <TextField testID="chat-library-title-input" autoFocus label={t('chat:library.rename')} returnKeyType="done" value={title} onChangeText={setTitle} onSubmitEditing={save}></TextField>
-          <View className={cn(stylesClasses.renameActions)}>
-            <Button disabled={renameBusy} onPress={cancel} variant="ghost"><Text>{t('common:actions.cancel')}</Text></Button>
-            <Button disabled={!canSave} onPress={save} variant="default">{renameBusy ? <Spinner size="small" /> : null}<Text>{t('common:actions.save')}</Text></Button>
-          </View>
-        </View>;
-      })() : null}
-      <FlashList data={rows} extraData={busy} keyExtractor={sessionKey} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" renderItem={({ item }) => renderRow(item)}
-        ListEmptyComponent={<Text style={{ color: palette.muted }}>{t(query.trim() ? 'chat:library.noMatchingChats' : 'chat:library.noChats')}</Text>} />
-      <Button disabled={Boolean(busy)} onPress={onNewChat} variant="ghost"><Icon name={"plus"} size={20} /><Text>{t('chat:library.newChat')}</Text></Button>
-    </OverlaySheet>
+    ) : (
+      <OverlaySheet visible={visible && !projectVisible} title={t('chat:library.title')} testID="chat-library" scrollable={false} onClose={close}
+        headerAction={<ProjectPickerButton onPress={() => setProjectVisible(true)} />}>
+        {body}
+      </OverlaySheet>
+    )}
     {visible && projectVisible ? <ProjectPicker visible testID="chat-project-picker" activePath={activeProject?.path} onClose={() => setProjectVisible(false)} onSelected={close} /> : null}
   </>;
 }
+
+const styles = StyleSheet.create({
+  rowPressed: { opacity: 0.65 }
+});
 
 const stylesClasses = {
   "row": "min-h-17 rounded-[16px] border px-3.5 py-2.5 flex-row items-center gap-3",
@@ -131,5 +167,10 @@ const stylesClasses = {
   "metaText": "shrink min-w-0",
   "filters": "flex-row items-center gap-2",
   "renameForm": "border rounded-[14px] p-2.5 gap-2",
-  "renameActions": "flex-row justify-end gap-2"
+  "renameActions": "flex-row justify-end gap-2",
+  "signalDot": "w-2.5 h-2.5 rounded-full shrink-0",
+  "unreadChip": "shrink-0 text-[12px] border rounded-[12px] px-2 py-0.5",
+  "page": "flex-1 gap-2 pt-1",  "pageHeader": "flex-row items-center justify-between gap-3",
+  "pageTitle": "flex-1 min-w-0 text-[24px] font-bold",
+  "pageBody": "flex-1 min-h-0 gap-2"
 } as const;

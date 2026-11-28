@@ -6,7 +6,7 @@ import { MarkdownText } from '@/features/chat/ui/chat-markdown';
 import { renderHook } from '../../../tests/helpers/render-hook';
 
 const { selectionAsync: haptic } = vi.hoisted(() => ({ selectionAsync: vi.fn(async () => {}) }));
-vi.mock('react-native', () => ({ Linking: { openURL: async () => {} } }));
+vi.mock('react-native', () => ({ Linking: { openURL: async () => {} }, Platform: { OS: 'android', select: (options: Record<string, unknown>) => options.android ?? options.default } }));
 vi.mock('react-native-enriched-markdown', () => ({ EnrichedMarkdownText: 'EnrichedMarkdownText' }));
 vi.mock('expo-haptics', () => ({ notificationAsync: haptic, NotificationFeedbackType: { Success: 'success' } }));
 
@@ -67,7 +67,7 @@ describe('chat markdown code blocks', () => {
     expect(haptic).toHaveBeenCalledTimes(1);
   });
 
-  it('uses the supplied opaque code surface and clears the blockquote fill', async () => {
+  it('uses the supplied opaque code surface and a theme-aware blockquote fill', async () => {
     const { value } = mountMarkdown();
 
     expect(value.props.markdownStyle?.codeBlock).toMatchObject({
@@ -76,7 +76,8 @@ describe('chat markdown code blocks', () => {
       syntaxColors: { keyword: codePalette.syntax.keyword },
     });
     expect(value.props.markdownStyle?.codeBlock?.backgroundColor).not.toMatch(/^rgba?\(/);
-    expect(value.props.markdownStyle?.blockquote?.backgroundColor).toBe('transparent');
+    expect(value.props.markdownStyle?.blockquote?.backgroundColor).toBeTruthy();
+    expect(value.props.markdownStyle?.blockquote?.backgroundColor).not.toBe('transparent');
   });
 
   it('styles transcript tokens as bold accent links', async () => {

@@ -123,8 +123,10 @@ export function ChatComposer({
   const { t } = useTranslation();
   const { fontScale } = useWindowDimensions();
   // Keep the compact composer floor while iOS sizes the multiline input.
-  const minInputHeight = 40;
-  const maxInputHeight = 90;
+  // One line is the common case, so the floor stays tight and the field grows
+  // with the draft until it starts scrolling at the cap.
+  const minInputHeight = 32;
+  const maxInputHeight = 120;
   const hasComposerContent = Boolean(draft.trim()) || attachments.length > 0;
   const primaryAction = !showSendAction ? 'stop' : hasComposerContent ? 'send' : 'voice';
   // Conversation mode runs locally without the OS recognizer in on-device mode.

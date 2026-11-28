@@ -17,7 +17,7 @@ import { ChatComposer } from '@/features/chat/ui/chat-composer';
 import { PendingPrompts } from '@/features/chat/ui/pending-prompts';
 import { RevertNotice } from '@/features/chat/ui/revert-notice';
 import { ChatHeader } from '@/features/chat/ui/chat-header';
-import { ChatLibrary , NewChatSheet, useSessionViewed } from '@/features/sessions/index';
+import { ChatLibrary , NewChatSheet, useOtherSessionActivity, useSessionViewed } from '@/features/sessions/index';
 import { styles, stylesClasses } from '@/features/chat/ui/chat-view-styles';
 import { ChangesOverlay } from '@/features/chat/ui/content/changes-overlay';
 import { SideQuestionOverlay } from '@/features/chat/ui/side-question-overlay';
@@ -38,6 +38,7 @@ export function ChatView() {
   const { focus } = useWorkspaceActions();
   const presentation = useWorkspacePresentation();
   const { header, content, composer, overlay, actions, sharedDraft } = useChatViewController();
+  const otherActivity = useOtherSessionActivity(content.currentSessionId);
   const {
     handleCopyMessage: copyMessage,
     forkSession,
@@ -85,6 +86,7 @@ export function ChatView() {
           contextTokens={header.contextTokens}
           insetsTop={insets.top}
           onStopConversation={actions.handleStopConversation}
+          otherActivity={otherActivity}
           onCreateSession={() => setNewChatVisible(true)}
           onOpenSessionMenu={() => actions.setSessionMenuVisible(true)}
           palette={palette}

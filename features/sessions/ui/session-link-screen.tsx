@@ -45,7 +45,7 @@ export default function SessionDeepLinkScreen() {
       .then((result) => {
         if (!isActive) return;
         if (result.ok) {
-          router.replace('/(tabs)');
+          router.replace('/chat');
           return;
         }
         setError(result.error);

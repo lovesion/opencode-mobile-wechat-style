@@ -11,8 +11,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
-import { useDismissOnBack } from '@/shared/ui/hooks/use-dismiss-on-back';
-import { Colors } from '@/shared/ui/theme/theme';
+import { useRouter } from 'expo-router';
+import type { SessionActivityKind } from '@/features/sessions/index';
+import { useDismissOnBack } from '@/shared/ui/hooks/use-dismiss-on-back';import { Colors } from '@/shared/ui/theme/theme';
 import { getFormatLocale } from '@/shared/i18n/index';
 import type { Session } from '@/shared/protocol/opencode/types';
 import { formatEstimatedCost, formatTokenCount, type SessionUsage } from '@/shared/presentation/usage';
@@ -42,6 +43,8 @@ type ChatHeaderProps = {
   onStopConversation: () => void;
   onCreateSession: () => void;
   onOpenSessionMenu: () => void;
+  /** Activity in sessions other than the open one, shown on the back affordance. */
+  otherActivity?: { total: number; leading?: SessionActivityKind };
   palette: Palette;
   selectedSession?: Session;
   contextLimit?: number;
@@ -59,17 +62,26 @@ export function ChatHeader({
   onStopConversation,
   onCreateSession,
   onOpenSessionMenu,
+  otherActivity,
   palette,
   selectedSession,
   latestAssistantTurnUsage,
   usage,
 }: ChatHeaderProps) {
   const { t } = useTranslation();
+  const router = useRouter();
   const formatCost = (value: number) => formatEstimatedCost(value, 'USD', getFormatLocale());
   const [usageVisible, setUsageVisible] = useState(false);
   // Android back stops conversation mode instead of leaving the screen.
   useDismissOnBack(conversation.active, onStopConversation);
   const usageLabel = usage.costStatus === 'pricing-unavailable' ? t('chat:header.pricingUnavailable') : t('chat:header.estimatedCost', { cost: formatCost(usage.cost) });
+  const activityColor = otherActivity?.leading === 'attention'
+    ? palette.warning
+    : otherActivity?.leading === 'running'
+      ? palette.success
+      : otherActivity?.leading === 'failed'
+        ? palette.danger
+        : palette.tint;
   const contextProgress = contextLimit && contextTokens !== undefined ? Math.min(contextTokens / contextLimit, 1) : undefined;
   const usageIcon = contextProgress === undefined
     ? 'circle-outline'
@@ -82,7 +94,22 @@ export function ChatHeader({
           : 'circle-slice-4';
   return (
     <>
-      <ScreenHeader style={[styles.header, { backgroundColor: palette.surface }]}><View className={cn(stylesClasses.headerMain)}>
+      <ScreenHeader style={[styles.header, { backgroundColor: palette.surface }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={otherActivity && otherActivity.total > 0 ? `${t('common:actions.back')} (${otherActivity.total})` : t('common:actions.back')}
+          hitSlop={8}
+          onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/(tabs)'); }}
+          className={cn(stylesClasses.headerBack)}>
+          <Icon name={"chevron-left"} size={26} />
+          {otherActivity && otherActivity.total > 0 ? (
+            <View testID="chat-other-activity" className={cn("flex-row items-center gap-1 rounded-full px-1.5 py-0.5 bg-surface-alt")}>
+              <View className={cn("w-1.5 h-1.5 rounded-full")} style={{ backgroundColor: activityColor }} />
+              <Text style={styles.activityCount}>{otherActivity.total}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      <View className={cn(stylesClasses.headerMain)}>
           <View className={cn(stylesClasses.headerSessionTextWrap)}>
             <Pressable
               accessibilityRole="button"

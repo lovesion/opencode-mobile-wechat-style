@@ -1,5 +1,6 @@
 export type { ApprovalsContextValue } from './model/types';
 export { ChatLibrary } from './ui/chat-library';
+export { SessionListScreen } from './ui/session-list-screen';
 export { MissionControlScreen } from './ui/mission-control-screen';
 export { OpeningScreenField } from './ui/opening-screen-field';
 export { missionBadge } from './model/mission-control';
@@ -13,4 +14,6 @@ export { default as SessionDeepLinkScreen } from './ui/session-link-screen';
 export type { SessionLibraryContextValue } from './model/types';
 export { useQuickActionRoute } from './state/use-quick-action-route';
 export { useSessionViewed } from './state/use-session-viewed';
+export { useOtherSessionActivity } from './state/use-other-session-activity';
+export type { SessionActivityKind } from './state/use-other-session-activity';
 export type { ActiveSessionItem, FavoriteSession, SessionDeepLinkTarget } from './model/types';

@@ -27,7 +27,8 @@ export const styles = StyleSheet.create({
   composerTextArea: { backgroundColor: 'transparent', borderWidth: 0, fontSize: 15, marginHorizontal: 8, paddingVertical: 0 },
   inputContentCompact: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, fontFamily: Fonts.sans },
   changesList: { paddingBottom: 12 },
-  todoOverlay: { position: 'absolute', left: 12, right: 12, bottom: 12, zIndex: 2, borderRadius: 16, borderWidth: 1, overflow: 'hidden' }
+  todoOverlay: { position: 'absolute', left: 12, right: 12, bottom: 12, zIndex: 2, borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
+  activityCount: { fontSize: 11, fontWeight: '700' }
 });
 
 export const stylesClasses = {
@@ -38,12 +39,13 @@ export const stylesClasses = {
   "shellBanner": "border rounded-[14px] px-3 py-2.25 gap-0.5",
   "voiceStatusRow": "px-0.5",
   "voiceStatusChip": "self-start",
-  "composerCard": "rounded-[22px] px-2 pt-2 pb-1",
-  "composerToolbar": "flex-row items-center gap-0 mt-3",
+  "composerCard": "rounded-[22px] px-2 pt-1.5 pb-1",
+  "composerToolbar": "flex-row items-center gap-0 mt-1.5",
   "composerActionButton": "m-0",
   "composerModelSummary": "flex-1 min-w-0",
   "composerPrimaryButton": "m-0 w-11 h-11 rounded-full self-center",
   "headerMain": "flex-1 min-w-0 self-stretch justify-center pl-3",
+  "headerBack": "flex-row items-center pl-1 pr-0.5",
   "headerCopy": "flex-1 min-w-0",
   "headerTitleRow": "flex-row items-center gap-1",
   "headerSessionTextWrap": "flex-1 min-w-0 justify-center",

@@ -12,6 +12,8 @@ function Input({
     <TextInput
       selectionColor={props.selectionColor ?? palette.tint}
       cursorColor={props.cursorColor ?? palette.tint}
+      placeholderTextColor={props.placeholderTextColor ?? palette.muted}
+      style={[{ color: palette.text }, props.style]}
       className={cn(
         'dark:bg-input/30 border-input bg-background text-foreground flex min-h-field w-full min-w-0 flex-row items-center rounded-control border px-3 py-1 text-base leading-5 shadow-sm shadow-foreground/5',
         props.editable === false &&

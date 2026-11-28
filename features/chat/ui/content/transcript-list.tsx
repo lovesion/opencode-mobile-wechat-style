@@ -131,6 +131,18 @@ export function TranscriptList({
       : transcriptRows
   ), [activityStatusLabel, transcriptRows]);
   const transcriptRef = useRef<FlashListRef<TranscriptListItem>>(null);
+  // The reply being written is the newest assistant message while the turn runs.
+  // Passing it through lets the renderer fade in arriving text and hold back
+  // half-written syntax instead of repainting the whole block.
+  const streamingEntryId = useMemo(() => {
+    if (!activityRunning) return undefined;
+    for (let index = transcriptRows.length - 1; index >= 0; index -= 1) {
+      const row = transcriptRows[index];
+      if (row.type !== 'message') continue;
+      return row.entry.role === 'assistant' ? row.entry.id : undefined;
+    }
+    return undefined;
+  }, [activityRunning, transcriptRows]);
   const followTailRef = useRef(true);
   const draggingRef = useRef(false);
   const lastOffsetRef = useRef(0);
@@ -409,6 +421,7 @@ export function TranscriptList({
                 onRevert={entry.role === 'user' ? onRevertMessage : undefined}
                 onToggleSpeak={onToggleSpeak}
                 speaking={speakingMessageId === entry.id}
+                streaming={streamingEntryId === entry.id}
               />
             )}
           </TranscriptRowFrame>

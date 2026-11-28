@@ -81,3 +81,6 @@ apple-ci/
 output/
 .playwright-cli/
 /node_modules
+
+# Native module build output
+modules/*/android/build/

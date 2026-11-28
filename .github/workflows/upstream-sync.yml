@@ -1,0 +1,107 @@
+name: Sync upstream
+
+# Keeps this fork close to alvarolorentedev/opencode-mobile without ever
+# touching `main` directly: a clean merge lands as a pull request, and a
+# conflicted one opens an issue instead of leaving the tree dirty.
+
+on:
+  schedule:
+    # Daily, off the hour so it does not pile onto other cron jobs.
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+env:
+  UPSTREAM_REPO: alvarolorentedev/opencode-mobile
+  UPSTREAM_BRANCH: main
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure git
+        run: |
+          git config user.name "upstream-sync[bot]"
+          git config user.email "upstream-sync@users.noreply.github.com"
+
+      - name: Fetch upstream
+        id: fetch
+        run: |
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git"
+          git fetch --no-tags upstream "${UPSTREAM_BRANCH}"
+          behind="$(git rev-list --count "HEAD..upstream/${UPSTREAM_BRANCH}")"
+          echo "behind=${behind}" >> "$GITHUB_OUTPUT"
+          echo "Upstream is ${behind} commit(s) ahead."
+
+      - name: Merge upstream onto a sync branch
+        if: steps.fetch.outputs.behind != '0'
+        id: merge
+        run: |
+          branch="sync/upstream-$(date -u +%Y%m%d)"
+          echo "branch=${branch}" >> "$GITHUB_OUTPUT"
+          git switch -c "$branch"
+          if git merge --no-edit "upstream/${UPSTREAM_BRANCH}"; then
+            echo "state=clean" >> "$GITHUB_OUTPUT"
+            git push origin "$branch"
+          else
+            echo "state=conflict" >> "$GITHUB_OUTPUT"
+            git diff --name-only --diff-filter=U | sort > conflicted.txt
+            git merge --abort
+            {
+              echo "Upstream moved and the merge conflicts with local changes."
+              echo
+              echo '```'
+              cat conflicted.txt
+              echo '```'
+              echo
+              echo "Resolve locally with:"
+              echo
+              echo '```bash'
+              echo "git fetch upstream ${UPSTREAM_BRANCH}"
+              echo "git merge upstream/${UPSTREAM_BRANCH}"
+              echo '```'
+            } > conflict.md
+          fi
+
+      - name: Open pull request for the clean merge
+        if: steps.fetch.outputs.behind != '0' && steps.merge.outputs.state == 'clean'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          body="$(printf 'Automated merge of `%s@%s`.\n\nReview the diff, then merge to pick up upstream fixes.' "${UPSTREAM_REPO}" "${UPSTREAM_BRANCH}")"
+          existing="$(gh pr list --head "${{ steps.merge.outputs.branch }}" --json number --jq '.[0].number')"
+          if [ -n "$existing" ]; then
+            gh pr comment "$existing" --body "$body"
+          else
+            gh pr create \
+              --base main \
+              --head "${{ steps.merge.outputs.branch }}" \
+              --title "chore: sync upstream (${UPSTREAM_REPO})" \
+              --body "$body"
+          fi
+
+      - name: Report the conflicted merge as an issue
+        if: steps.fetch.outputs.behind != '0' && steps.merge.outputs.state == 'conflict'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="chore: upstream sync needs a manual merge"
+          existing="$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file conflict.md
+          else
+            gh issue create --title "$title" --body-file conflict.md --label upstream-sync || \
+              gh issue create --title "$title" --body-file conflict.md
+          fi

@@ -29,13 +29,14 @@ type TranscriptMessageProps = {
   onRevert?: (entry: TranscriptEntry) => void;
   onToggleSpeak: (entry: TranscriptEntry) => void;
   speaking?: boolean;
+  streaming?: boolean;
 };
 
 function TranscriptMessageImpl({
   canSpeak = false,
   copied = false,
   entry,
-  flat = false,
+  flat: flatProp = false,
   fontSize,
   modelLabel,
   onCopy,
@@ -43,11 +44,15 @@ function TranscriptMessageImpl({
   onRevert,
   onToggleSpeak,
   speaking = false,
+  streaming = false,
 }: TranscriptMessageProps) {
   const { t } = useTranslation();
   const palette = usePalette();
-  const { accent } = useAppearance();
+  const { accent, scheme } = useAppearance();
   const isUser = entry.role === 'user';
+  // Replies render as one continuous column; only prompts keep a bubble, so the
+  // reader's eye follows the model output rather than a stack of cards.
+  const flat = flatProp || !isUser;
   // Non-flat user bubbles stay dark in both themes, so their code surface must
   // use the selected theme's dark palette. Flat messages follow the active
   // theme's text color.
@@ -96,6 +101,8 @@ function TranscriptMessageImpl({
               color={textColor}
               fontSize={fontSize}
               mutedColor={flat ? palette.muted : isUser ? palette.onBubbleUser : palette.muted}
+              scheme={scheme}
+              streaming={streaming}
               tokenColor={tokenColor}
             />
           ) : null}{entry.error ? <Text className={cn("text-destructive")} variant="description">{entry.error}</Text> : null}{!isUser && detailSummary.length > 0 ? (
@@ -124,7 +131,8 @@ function areTranscriptMessagePropsEqual(prev: TranscriptMessageProps, next: Tran
     prev.onCopy === next.onCopy &&
     prev.onFork === next.onFork &&
     prev.onRevert === next.onRevert &&
-    prev.onToggleSpeak === next.onToggleSpeak
+    prev.onToggleSpeak === next.onToggleSpeak &&
+    prev.streaming === next.streaming
   );
 }
 
