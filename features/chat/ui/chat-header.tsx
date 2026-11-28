@@ -13,6 +13,7 @@ import { Pressable, View } from 'react-native';
 
 import { useRouter } from 'expo-router';
 import type { SessionActivityKind } from '@/features/sessions/index';
+import { wechatLayout } from '@/runtime/shell/layout-mode';
 import { useDismissOnBack } from '@/shared/ui/hooks/use-dismiss-on-back';import { Colors } from '@/shared/ui/theme/theme';
 import { getFormatLocale } from '@/shared/i18n/index';
 import type { Session } from '@/shared/protocol/opencode/types';
@@ -99,7 +100,7 @@ export function ChatHeader({
           accessibilityRole="button"
           accessibilityLabel={otherActivity && otherActivity.total > 0 ? `${t('common:actions.back')} (${otherActivity.total})` : t('common:actions.back')}
           hitSlop={8}
-          onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/(tabs)'); }}
+          onPress={() => { if (router.canGoBack()) router.back(); else router.replace(wechatLayout ? '/(tabs)' : '/'); }}
           className={cn(stylesClasses.headerBack)}>
           <Icon name={"chevron-left"} size={26} />
           {otherActivity && otherActivity.total > 0 ? (
