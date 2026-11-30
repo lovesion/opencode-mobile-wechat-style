@@ -56,11 +56,13 @@ describe('manual connection form', () => {
     expect(view.element('connection-profile-name-input').props.placeholder).toBe('192.168.1.10');
     await view.change('connection-profile-name-input', 'Office');
     await view.change('connection-profile-password-input', 'secret');
+    await view.change('connection-profile-lan-url-input', 'http://192.168.1.10:4096');
     await view.press('connection-profile-change');
     expect(view.element('connection-profile-url-input').props.value).toBe('http://192.168.1.10:49374');
     await view.press('connection-profile-continue');
     expect(view.element('connection-profile-name-input').props.value).toBe('Office');
     expect(view.element('connection-profile-password-input').props.value).toBe('secret');
+    expect(view.element('connection-profile-lan-url-input').props.value).toBe('http://192.168.1.10:4096');
   });
   it('preserves uncertainty and allows V1 custom credentials', async () => {
     const view = form();

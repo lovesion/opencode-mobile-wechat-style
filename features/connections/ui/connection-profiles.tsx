@@ -149,10 +149,13 @@ export function ConnectionProfiles({ workspace, palette, onManageConnect, onPair
       const profile = await save(values, currentDialog.profile.id);
       setExpandedKey(profile.id);
       setDialog(undefined);
-      // A saved manual profile proxies straight into the registry commands; the
-      // live settings update inside save() reconnects through `latest.current`.
-      if (getConnectionUiScope(profile) === getConnectionUiScope(settings) && registry.connections.find((entry) => entry.id === getConnectionUiScope(profile))?.enabled) {
-        void registry.retry(getConnectionUiScope(profile)).catch(() => undefined);
+      // save() renamed the connection (enabled: false) when serverUrl/lanUrl
+      // changed, so the "is it still enabled" check would never hold here.
+      // If the edited profile is the focused connection, reconnect it
+      // unconditionally with the updated settings so the LAN probe runs.
+      const scope = getConnectionUiScope(profile);
+      if (scope === getConnectionUiScope(settings) && registry.connections.some((entry) => entry.id === scope)) {
+        void registry.retry(scope).catch(() => undefined);
       }
       return;
     }
