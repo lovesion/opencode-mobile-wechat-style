@@ -12,7 +12,7 @@ import { telemetry } from '@/shared/observability/client';
 import { createSharedEventStream } from '@/shared/network/shared-event-stream';
 import { isCertificateFailureReason, isTlsTrustSupported, probeConnectionTrust } from '@/shared/platform/tls-trust';
 import { buildClient, classifyConnectionFailure, detectServerContract, getCertificateErrorMessage, getConnectionError, isContractMismatchError, isRetryableCloudLinkStartupError, probeConnection, type ConnectionFailureKind, type OpencodeConnectionSettings, type ScopedOpencodeClient, type ServerContract } from '@/shared/protocol/opencode/client';
-import { canReachLan, lanEndpointCandidate, withEndpoint } from '@/shared/protocol/opencode/client/endpoint';
+import { canReachLan, connectionEndpoint, lanEndpointCandidate, withEndpoint } from '@/shared/protocol/opencode/client/endpoint';
 import type { QueryIdentity } from '@/shared/server-data/keys';
 import { createRealtime } from '@/runtime/realtime/create-realtime';
 import type { Foreground } from '@/runtime/realtime/transport';
@@ -220,7 +220,7 @@ export function createConnection({ queryClient, foreground, clock = systemClock 
           try {
             await fetchProjectCatalog(queryClient, preparedIdentity, client, true);
             if (!current()) return connectionState();
-            const connection: ConnectionState = { status: 'connected', message: `Connected to ${getNormalizedServerUrl(transport.serverUrl)} (OpenCode ${contract === 'v2' ? '2.x' : '1.x'})`, checkedAt: clock.now() };
+            const connection: ConnectionState = { status: 'connected', message: `Connected to ${getNormalizedServerUrl(connectionEndpoint(transport))} (OpenCode ${contract === 'v2' ? '2.x' : '1.x'})`, checkedAt: clock.now() };
             if (countedContract !== contract) {
               countedContract = contract;
               telemetry.counter('server.contract', 1, { contract });
