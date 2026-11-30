@@ -95,7 +95,7 @@ export function createConnectionRegistry({ store, queryClient }: { store: AppSto
       }
       const previous = slot.input;
       const identity = queryIdentity(entry);
-      const next: ConnectionInput = { ...environment, entry, identity };
+      const next: ConnectionInput = { ...environment, entry, identity, getNetworkType: () => store.getState().network.type };
       slot.input = next;
       slot.manager.setInput(next);
       if (previous && (previous.identity.connectionScope !== identity.connectionScope || previous.identity.authRevision !== identity.authRevision)) {
@@ -165,8 +165,12 @@ export function createConnectionRegistry({ store, queryClient }: { store: AppSto
       const { network, setNetwork } = store.getState();
       if (network.online === next.online && network.type === next.type && network.expensive === next.expensive
         && network.constrained === next.constrained && network.generation === next.generation) return;
+      const typeChanged = network.type !== next.type;
       setNetwork(next);
       if (network.online !== next.online) { applyDemand(); notifyEnvironment(); }
+      // A link change re-resolves LAN-first endpoints: leaving Wi-Fi falls back
+      // to the tunnel, rejoining it prefers the LAN address again.
+      if (typeChanged) for (const { manager } of slots.values()) manager.setNetwork(next.type);
     },
     dispose() {
       unsubscribed?.();

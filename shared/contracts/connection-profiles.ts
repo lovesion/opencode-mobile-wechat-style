@@ -9,7 +9,7 @@ import { normalizeAutoModelPreferences } from '@/shared/preferences/auto-model';
 
 import type { ChatPreferences } from '@/shared/preferences/opencode-preferences';
 
-import { stripServerUrlCredentials } from '@/shared/contracts/server-url';
+import { isValidServerUrl, stripServerUrlCredentials } from '@/shared/contracts/server-url';
 
 // Saved connection metadata is non-secret and lives in AsyncStorage. Passwords
 // are stored per profile in SecureStore and are never part of this model.
@@ -28,6 +28,8 @@ export type ConnectionProfile = {
   // scopes); tokens are held by the encrypted OIDC store.
   oidc?: ConnectionOidc;
   connect?: ConnectMetadata;
+  /** Optional same-network address preferred when the device can reach it. */
+  lanUrl?: string;
   // Partial because older writes may not carry every field; unknown fields are
   // ignored and each present field is validated before it is applied.
   modelPreferences?: Partial<ProfileModelPreferences>;
@@ -67,6 +69,7 @@ const ConnectionProfileSchema = z.object({
   username: z.string(),
   oidc: z.unknown().optional(),
   connect: z.unknown().optional(),
+  lanUrl: z.string().optional(),
   modelPreferences: ProfileModelPreferencesSchema.nullish().transform((value) => value ?? undefined),
 });
 
@@ -77,13 +80,14 @@ export function toConnectionProfile(value: unknown): ConnectionProfile | undefin
   const parsed = ConnectionProfileSchema.safeParse(value);
   if (!parsed.success) return undefined;
 
-  const { id, name, serverUrl, username, modelPreferences, connect, oidc } = parsed.data;
+  const { id, name, serverUrl, username, modelPreferences, connect, oidc, lanUrl } = parsed.data;
   const trimmedUsername = username.trim();
   const parsedConnect = connect === undefined ? undefined : parseConnectMetadata(connect);
   if (connect !== undefined && (!parsedConnect || parsedConnect.deviceId !== trimmedUsername)) return undefined;
   // A malformed OIDC block is dropped instead of failing the whole profile; the
   // connection then behaves like a plain basic-auth connection.
   const parsedOidc = parseConnectionOidc(oidc);
+  const parsedLanUrl = lanUrl?.trim() && isValidServerUrl(lanUrl) ? stripServerUrlCredentials(lanUrl.trim()) : undefined;
 
   const parsedPreferences = modelPreferences && Object.keys(modelPreferences).length > 0
     ? modelPreferences as Partial<ProfileModelPreferences>
@@ -96,6 +100,7 @@ export function toConnectionProfile(value: unknown): ConnectionProfile | undefin
     username: trimmedUsername,
     ...(parsedOidc ? { oidc: parsedOidc } : {}),
     ...(parsedConnect ? { connect: parsedConnect } : {}),
+    ...(parsedLanUrl ? { lanUrl: parsedLanUrl } : {}),
     ...(parsedPreferences ? { modelPreferences: parsedPreferences } : {}),
   };
 }

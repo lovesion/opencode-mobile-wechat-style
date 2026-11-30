@@ -1,6 +1,7 @@
 import type { NativeOpencodeApi } from '@/shared/protocol/opencode/client/types';
 
 import { getServerBase } from '@/shared/contracts/server-url';
+import { connectionEndpoint } from '@/shared/protocol/opencode/client/endpoint';
 import { type OpencodeConnectionSettings } from '@/shared/protocol/opencode/client';
 import type { ProviderAuthPrompt, Agent, Config, FileContent } from '@/shared/protocol/opencode/types';
 import { toModelOptionRecord } from '@/shared/protocol/opencode/v2-mappers';
@@ -37,7 +38,7 @@ export type V2Context = {
 // V2 routes are absolute (/api/...), so baseUrl path segments are replaced. A reverse
 // proxy prefix is preserved by rewriting the outgoing request instead.
 export function resolveV2Base(settings: OpencodeConnectionSettings) {
-  const base = getServerBase(settings.serverUrl);
+  const base = getServerBase(connectionEndpoint(settings));
   const pathPrefix = base.pathPrefix.replace(/\/api$/, '');
   return { base, pathPrefix };
 }

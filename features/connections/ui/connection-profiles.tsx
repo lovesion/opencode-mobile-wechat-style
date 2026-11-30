@@ -153,7 +153,7 @@ export function ConnectionProfiles({ workspace, palette, onManageConnect, onPair
     }
 
     // Editing the current, not-yet-saved connection only touches live settings.
-    updateSettings({ serverUrl: values.serverUrl, username: values.username, password: values.password, headers: values.headers, certificate: values.certificate, oidc: values.oidc });
+    updateSettings({ serverUrl: values.serverUrl, username: values.username, password: values.password, headers: values.headers, certificate: values.certificate, oidc: values.oidc, lanUrl: values.lanUrl });
     setDialog(undefined);
   }
 

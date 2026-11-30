@@ -12,7 +12,7 @@ import { resolveLocalPairing } from '@/shared/protocol/opencode/pairing';
 import type { ConnectionContextValue } from '@/features/connections/model/types';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 
-export type ConnectionProfileInput = Pick<ConnectionProfile, 'name' | 'serverUrl' | 'username' | 'oidc'> & {
+export type ConnectionProfileInput = Pick<ConnectionProfile, 'name' | 'serverUrl' | 'username' | 'oidc' | 'lanUrl'> & {
   password: string;
   headers: ConnectionHeaders;
   certificate?: ConnectionCertificate;
@@ -71,7 +71,9 @@ export function useConnectionProfiles({ settings, switchConnection, updateSettin
     const base = normalizeServerUrl(values.serverUrl);
     if (!values.serverUrl.trim() || !base.valid) throw new Error('Invalid server URL.');
     const name = values.name.trim() || getServerHostname(values.serverUrl);
-    const profile: ConnectionProfile = { ...previous, id: id ?? createProfileId(), name, serverUrl: values.serverUrl.trim(), username: values.username.trim() };
+    const lanUrl = values.lanUrl?.trim() || undefined;
+    const profile: ConnectionProfile = { ...previous, id: id ?? createProfileId(), name, serverUrl: values.serverUrl.trim(), username: values.username.trim(), ...(lanUrl ? { lanUrl } : {}) };
+    if (!lanUrl) delete profile.lanUrl;
     // Stage a new secret slot when the owner changes so a failed write cannot
     // attach the new credentials to the old server.
     const scopeChanged = previous && getConnectionScope(previous) !== getConnectionScope(profile);

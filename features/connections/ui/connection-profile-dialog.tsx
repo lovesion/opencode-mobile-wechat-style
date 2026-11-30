@@ -37,6 +37,7 @@ export type ConnectionProfileFormValues = {
   serverUrl: string;
   username: string;
   password: string;
+  lanUrl?: string;
   headers: Record<string, string>;
   certificate?: ConnectionCertificate;
   oidc?: ConnectionOidc;
@@ -69,6 +70,7 @@ export function ConnectionProfileDialog({ workspace, title, submitLabel, showNam
   const form = useForm<ConnectionDraft>({ resolver: zodResolver(connectionSchema), shouldUnregister: false,
     defaultValues: {
       name: initial?.name ?? '', serverUrl: initial?.serverUrl ?? '', username: initial?.username ?? '', password: initial?.password ?? '',
+      lanUrl: initial?.lanUrl ?? '',
       headers: Object.entries(initial?.headers ?? {}).map(([name, value]) => ({ name, value })),
       oidc: {
         enabled: Boolean(initial?.oidc),
@@ -85,6 +87,7 @@ export function ConnectionProfileDialog({ workspace, title, submitLabel, showNam
   const { field: { value: serverUrl, onChange: setServerUrl, onBlur: urlBlur, ref: urlRef } } = useController({ control: form.control, name: 'serverUrl' });
   const { field: { value: username, onChange: setUsername, onBlur: usernameBlur, ref: usernameRef } } = useController({ control: form.control, name: 'username' });
   const { field: { value: password, onChange: setPassword, onBlur: passwordBlur, ref: passwordRef } } = useController({ control: form.control, name: 'password' });
+  const { field: { value: lanUrl, onChange: setLanUrl, onBlur: lanUrlBlur, ref: lanUrlRef } } = useController({ control: form.control, name: 'lanUrl' });
   const { fields: headers, append, remove } = useFieldArray({ control: form.control, name: 'headers' });
   const headerValues = useWatch({ control: form.control, name: 'headers' });
   const oidcValue = useWatch({ control: form.control, name: 'oidc' }) as OidcFormValue;
@@ -220,7 +223,7 @@ export function ConnectionProfileDialog({ workspace, title, submitLabel, showNam
     const current = ++request.current;
     controller.current = new AbortController();
     try {
-      const values = { name: name.trim(), serverUrl: serverUrl.trim(), username: username.trim(), password, headers: parsedHeaders.headers ?? {}, certificate, ...(oidc ? { oidc } : {}) };
+      const values = { name: name.trim(), serverUrl: serverUrl.trim(), username: username.trim(), password, lanUrl: lanUrl.trim() || undefined, headers: parsedHeaders.headers ?? {}, certificate, ...(oidc ? { oidc } : {}) };
       const result = await connectionProfiles.probe(values, controller.current.signal);
       if (current !== request.current) return;
       setProbe(result);
@@ -275,6 +278,10 @@ export function ConnectionProfileDialog({ workspace, title, submitLabel, showNam
             {!v2 && (v1 || customUsername) ? <SettingField label={t('settings:connection.fields.username')} testID="connection-profile-username-input" ref={usernameRef} onBlur={usernameBlur} value={username} onChangeText={setUsername} disabled={Boolean(busy)} autoCapitalize="none" autoCorrect={false} placeholder="opencode"></SettingField> : null}
             <SettingField label={t('settings:connection.fields.password')} testID="connection-profile-password-input" ref={passwordRef} onBlur={passwordBlur} value={password} onChangeText={setPassword} secureTextEntry={!showPassword} disabled={Boolean(busy)} autoCapitalize="none" autoCorrect={false} endAdornment={<Button onPress={() => setShowPassword((value) => !value)} accessibilityLabel={t(showPassword ? 'settings:connection.setup.hidePassword' : 'settings:connection.setup.showPassword')} variant="ghost" size="icon"><Icon name={showPassword ? 'eye-off' : 'eye'} size={24} /></Button>}></SettingField>
             <Text className={cn("text-muted-foreground")}>{t('settings:connection.setup.passwordHint')}</Text>
+            {oidcValue.enabled ? null : <>
+              <SettingField label={t('settings:connection.fields.lanUrl')} testID="connection-profile-lan-url-input" invalid={Boolean(form.formState.errors.lanUrl)} aria-describedby={form.formState.errors.lanUrl ? "connection-profile-validation" : undefined} ref={lanUrlRef} onBlur={lanUrlBlur} value={lanUrl} onChangeText={(value) => { setLanUrl(value); setError(undefined); }} disabled={Boolean(busy)} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="http://192.168.1.10:4096"></SettingField>
+              <Text className={cn("text-muted-foreground")} variant="description">{t('settings:connection.setup.lanUrlHint')}</Text>
+            </>}
             <ConnectionOidcFields
               value={oidcValue}
               status={oidcStatus}

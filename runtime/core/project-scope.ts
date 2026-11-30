@@ -41,8 +41,14 @@ export function useProjectScope(explicit?: WorkspaceTarget) {
   const manager = useSyncExternalStore(connections.subscribe, readManager, readManager);
   const lifecycle = useSyncExternalStore(manager?.subscribe ?? noSubscription, manager?.getState ?? noLifecycle, noLifecycle);
   const contract = lifecycle?.contract ?? 'v2';
-  const client = useMemo(() => (entry ? manager?.getProjectClient(directory, entry) : undefined)
-    ?? buildClient({ ...settings, directory }, contract), [contract, directory, entry, manager, settings]);
+  // The manager owns the LAN/tunnel endpoint choice; reading it here makes the
+  // scoped client rebuild when a link change swaps the transport.
+  const endpoint = manager?.getEndpoint?.();
+  const client = useMemo(() => {
+    void endpoint;
+    return (entry ? manager?.getProjectClient(directory, entry) : undefined)
+      ?? buildClient({ ...settings, directory }, contract);
+  }, [contract, directory, endpoint, entry, manager, settings]);
   const connectionScope = getConnectionScope(settings);
   const authRevision = entry?.authRevision ?? 0;
   const revision = entry?.revision;

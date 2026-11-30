@@ -146,7 +146,7 @@ export async function readProfileConnection(profile: ConnectionProfile) {
   const [password, headers, certificate] = await Promise.all([
     getProfilePassword(profile.id), getProfileHeaders(profile.id), getProfileCertificate(profile.id),
   ]);
-  return { serverUrl: profile.serverUrl, username: profile.username, directory: '', password, headers, certificate, oidc: profile.oidc, connect: profile.connect };
+  return { serverUrl: profile.serverUrl, username: profile.username, directory: '', password, headers, certificate, oidc: profile.oidc, connect: profile.connect, lanUrl: profile.lanUrl };
 }
 
 export async function getProfilePassword(profileId: string) {

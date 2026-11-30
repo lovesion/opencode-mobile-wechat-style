@@ -83,7 +83,8 @@
     "fields": {
       "serverUrl": "服务器 URL",
       "username": "用户名",
-      "password": "密码"
+      "password": "密码",
+      "lanUrl": "局域网地址（可选）"
     },
     "errors": {
       "serverUrl": "请输入服务器 URL。",
@@ -129,6 +130,7 @@
       "identify": "输入凭据以识别服务器。",
       "customUsername": "自定义用户名",
       "passwordHint": "输入服务器密码。",
+      "lanUrlHint": "手机和电脑在同一网络时自动使用此地址；不在同一网络时自动回退到主地址。",
       "optionalName": "名称（可选）",
       "nameHint": "留空以使用服务器 IP 或域名。",
       "showPassword": "显示密码",

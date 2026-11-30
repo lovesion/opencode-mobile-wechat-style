@@ -1,4 +1,5 @@
 import { fetchConnection, getRequestHeaders } from '@/shared/protocol/opencode/client/fetch';
+import { connectionEndpoint } from '@/shared/protocol/opencode/client/endpoint';
 import { joinUrlPath, normalizeServerUrl } from '@/shared/contracts/server-url';
 import type { CertificateFailureReason } from '@/shared/contracts/connection-certificate';
 import { isCertificateFailureReason, isTlsTrustSupported, probeConnectionTrust, withTemporaryTrust } from '@/shared/platform/tls-trust';
@@ -37,7 +38,7 @@ async function probeJson(origin: string, pathPrefix: string, path: string, setti
 }
 
 async function probeV2(settings: OpencodeConnectionSettings, signal?: AbortSignal): Promise<ConnectionProbeResult> {
-  const base = normalizeServerUrl(settings.serverUrl);
+  const base = normalizeServerUrl(connectionEndpoint(settings));
   if (!base.valid) {
     return { status: 'unknown' };
   }

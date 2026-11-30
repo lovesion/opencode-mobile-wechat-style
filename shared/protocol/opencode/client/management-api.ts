@@ -2,6 +2,7 @@ import { fetch as expoFetch } from 'expo/fetch';
 
 import { getConnectCredentialError } from '@/shared/contracts/cloud-link';
 import { createAuthHeader } from '@/shared/protocol/opencode/client/fetch';
+import { connectionEndpoint } from '@/shared/protocol/opencode/client/endpoint';
 import { normalizeServerUrl } from '@/shared/contracts/server-url';
 import type { OpencodeConnectionSettings } from '@/shared/protocol/opencode/client/types';
 import { DEFAULT_SERVICES_PORT, MANAGEMENT_PREFIX, TARGET_PORTS, type ManagedService, type ManagedServiceList, type ServiceInput, type ServiceManagementVersion } from '@/shared/contracts/service-management';
@@ -19,7 +20,7 @@ export class ServiceManagementError extends Error {
 }
 
 function managementUrl(settings: OpencodeConnectionSettings, path: string) {
-  const base = normalizeServerUrl(settings.serverUrl);
+  const base = normalizeServerUrl(connectionEndpoint(settings));
   if (!base.valid) throw new ServiceManagementError(0, 'Add a valid server URL before managing services.');
   return new URL(`${MANAGEMENT_PREFIX}${path}`, base.origin).toString();
 }

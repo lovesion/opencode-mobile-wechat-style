@@ -11,7 +11,8 @@ import type { ConnectionRecord } from '@/shared/contracts/workspace';
 import { telemetry } from '@/shared/observability/client';
 import { createSharedEventStream } from '@/shared/network/shared-event-stream';
 import { isCertificateFailureReason, isTlsTrustSupported, probeConnectionTrust } from '@/shared/platform/tls-trust';
-import { buildClient, classifyConnectionFailure, detectServerContract, getCertificateErrorMessage, getConnectionError, isContractMismatchError, isRetryableCloudLinkStartupError, type ConnectionFailureKind, type OpencodeConnectionSettings, type ScopedOpencodeClient, type ServerContract } from '@/shared/protocol/opencode/client';
+import { buildClient, classifyConnectionFailure, detectServerContract, getCertificateErrorMessage, getConnectionError, isContractMismatchError, isRetryableCloudLinkStartupError, probeConnection, type ConnectionFailureKind, type OpencodeConnectionSettings, type ScopedOpencodeClient, type ServerContract } from '@/shared/protocol/opencode/client';
+import { canReachLan, lanEndpointCandidate, withEndpoint } from '@/shared/protocol/opencode/client/endpoint';
 import type { QueryIdentity } from '@/shared/server-data/keys';
 import { createRealtime } from '@/runtime/realtime/create-realtime';
 import type { Foreground } from '@/runtime/realtime/transport';
@@ -27,6 +28,8 @@ export type ConnectionInput = {
   hydrated: boolean;
   translate: NonNullable<Parameters<typeof getConnectionError>[2]>;
   updateSettings: (id: string, settings: OpencodeConnectionSettings) => void;
+  /** Current radio type, used to skip the LAN probe on metered/cellular links. */
+  getNetworkType?: () => string;
 };
 
 const systemClock = {
@@ -61,7 +64,40 @@ export function createConnection({ queryClient, foreground, clock = systemClock 
   let online = true;
   let refreshingStale = false;
   let catalog: { settings: OpencodeConnectionSettings; contract: ServerContract; client: ScopedOpencodeClient } | undefined;
-  const projectClients = new Map<string, { contract: ServerContract; client: ScopedOpencodeClient }>();
+  const projectClients = new Map<string, { contract: ServerContract; endpoint?: string; client: ScopedOpencodeClient }>();
+  // The probed same-network endpoint. Never persisted and never part of the
+  // connection identity: the scope stays keyed to the primary server URL, so a
+  // LAN/tunnel switch only swaps the transport.
+  let endpointUrl: string | undefined;
+  let effectiveCache: { base: OpencodeConnectionSettings; endpoint?: string; next: OpencodeConnectionSettings } | undefined;
+  let networkType: string | undefined;
+  const LAN_PROBE_TIMEOUT_MS = 1_500;
+
+  function effectiveSettings(settings: OpencodeConnectionSettings) {
+    if (!effectiveCache || effectiveCache.base !== settings || effectiveCache.endpoint !== endpointUrl) {
+      effectiveCache = { base: settings, endpoint: endpointUrl, next: withEndpoint(settings, endpointUrl) };
+    }
+    return effectiveCache.next;
+  }
+
+  async function resolveEndpoint(settings: OpencodeConnectionSettings, signal: AbortSignal) {
+    const candidate = lanEndpointCandidate(settings);
+    if (!candidate) return undefined;
+    if (!canReachLan(input?.getNetworkType?.() ?? networkType)) return undefined;
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    signal.addEventListener('abort', abort, { once: true });
+    const timer = setTimeout(abort, LAN_PROBE_TIMEOUT_MS);
+    try {
+      const result = await probeConnection({ ...settings, serverUrl: candidate, lanUrl: undefined, endpointUrl: undefined }, controller.signal);
+      return result.status === 'detected' ? candidate : undefined;
+    } catch {
+      return undefined;
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', abort);
+    }
+  }
 
   const connectionState = () => lifecycle.getState().connection;
   const retry = createConnectionRetry(connect, clock);
@@ -72,7 +108,7 @@ export function createConnection({ queryClient, foreground, clock = systemClock 
   });
   function getCatalogClient() {
     if (!input) return undefined;
-    const { settings } = input.entry;
+    const settings = effectiveSettings(input.entry.settings);
     const { contract } = lifecycle.getState();
     if (catalog?.settings !== settings || catalog.contract !== contract) {
       catalog = { settings, contract, client: buildClient({ ...settings, directory: '' }, contract) };
@@ -85,9 +121,9 @@ export function createConnection({ queryClient, foreground, clock = systemClock 
       || expected.authRevision !== input.entry.authRevision)) return undefined;
     const { contract } = lifecycle.getState();
     const cached = projectClients.get(projectPath);
-    if (cached?.contract === contract) return cached.client;
-    const client = buildClient({ ...input.entry.settings, directory: projectPath }, contract);
-    projectClients.set(projectPath, { contract, client });
+    if (cached?.contract === contract && cached.endpoint === endpointUrl) return cached.client;
+    const client = buildClient({ ...effectiveSettings(input.entry.settings), directory: projectPath }, contract);
+    projectClients.set(projectPath, { contract, endpoint: endpointUrl, client });
     return client;
   }
   function getProjectAccess(projectPath: string) {
@@ -142,6 +178,7 @@ export function createConnection({ queryClient, foreground, clock = systemClock 
     const kind = entry.settings.connect ? 'cloud-link' : 'direct';
     const promise = Promise.resolve().then(async (): Promise<ConnectionState> => {
       let settings = entry.settings;
+      let transport = effectiveSettings(settings);
       try {
         if (!current()) return connectionState();
         if (settings.connect) settings = await setup.prepareSettings(settings);
@@ -154,7 +191,13 @@ export function createConnection({ queryClient, foreground, clock = systemClock 
           updateSettings(entry.id, settings);
         }
         lifecycle.dispatch({ type: 'probe', operation: id });
-        const detected = await detectServerContract(settings, attempt.signal);
+        // Prefer the machine's same-network address when it answers; the tunnel
+        // stays a transparent fallback. The probe is short so a wrong network
+        // costs one connect instead of a stall.
+        endpointUrl = await resolveEndpoint(settings, attempt.signal);
+        if (!current()) return connectionState();
+        transport = effectiveSettings(settings);
+        const detected = await detectServerContract(transport, attempt.signal);
         const candidates: ServerContract[] = detected.contract === 'v1' ? ['v1', 'v2'] : ['v2', 'v1'];
         const preparedIdentity = {
           ...identity,
@@ -164,11 +207,11 @@ export function createConnection({ queryClient, foreground, clock = systemClock 
         let failure: unknown;
         for (const contract of candidates) {
           if (!current()) return connectionState();
-          const client = buildClient({ ...settings, directory: '' }, contract, attempt.signal);
+          const client = buildClient({ ...transport, directory: '' }, contract, attempt.signal);
           try {
             await fetchProjectCatalog(queryClient, preparedIdentity, client, true);
             if (!current()) return connectionState();
-            const connection: ConnectionState = { status: 'connected', message: `Connected to ${getNormalizedServerUrl(settings.serverUrl)} (OpenCode ${contract === 'v2' ? '2.x' : '1.x'})`, checkedAt: clock.now() };
+            const connection: ConnectionState = { status: 'connected', message: `Connected to ${getNormalizedServerUrl(transport.serverUrl)} (OpenCode ${contract === 'v2' ? '2.x' : '1.x'})`, checkedAt: clock.now() };
             if (countedContract !== contract) {
               countedContract = contract;
               telemetry.counter('server.contract', 1, { contract });
@@ -187,9 +230,9 @@ export function createConnection({ queryClient, foreground, clock = systemClock 
       } catch (error) {
         if (!current()) return connectionState();
         let failureKind = classifyConnectionFailure(error);
-        let message = getConnectionError(settings.serverUrl, error, translate);
-        if ((failureKind === 'unknown' || failureKind === 'certificate') && settings.serverUrl.startsWith('https:') && isTlsTrustSupported()) {
-          const tls = await probeConnectionTrust(settings);
+        let message = getConnectionError(transport.serverUrl, error, translate);
+        if ((failureKind === 'unknown' || failureKind === 'certificate') && transport.serverUrl.startsWith('https:') && isTlsTrustSupported()) {
+          const tls = await probeConnectionTrust(transport);
           if (!current()) return connectionState();
           if (!tls.ok && isCertificateFailureReason(tls.reason)) {
             failureKind = 'certificate';
@@ -304,7 +347,26 @@ export function createConnection({ queryClient, foreground, clock = systemClock 
         projectClients.clear();
         eventInvalidation.reset();
       }
+      if (input && (input.entry.settings.serverUrl !== next.entry.settings.serverUrl
+        || input.entry.settings.lanUrl !== next.entry.settings.lanUrl)) {
+        endpointUrl = undefined;
+        effectiveCache = undefined;
+        catalog = undefined;
+        projectClients.clear();
+      }
       input = next;
+    },
+    setNetwork(type: string) {
+      if (networkType === type) return;
+      const previous = networkType;
+      networkType = type;
+      // A LAN-first connection re-resolves when the link class changes
+      // (local <-> metered): leaving the LAN falls back to the tunnel, rejoining
+      // it prefers the LAN address again. Same-class transitions are no-ops so a
+      // startup NetInfo sample does not reconnect a healthy session.
+      if (!input?.entry.enabled || !input.entry.settings.lanUrl) return;
+      if (canReachLan(previous) === canReachLan(type)) return;
+      void connect();
     },
     setDemand(nextActive: boolean, nextOnline: boolean) {
       active = nextActive;
@@ -317,6 +379,7 @@ export function createConnection({ queryClient, foreground, clock = systemClock 
     getCatalogClient,
     getProjectClient,
     getProjectAccess,
+    getEndpoint: () => endpointUrl,
     isDemanded: () => active && online,
     dispose() { stopActivity(); retry.dispose(); realtime.dispose(); eventInvalidation.reset(); projectClients.clear(); },
     onInvalidated: (listener: () => void) => { invalidations.add(listener); return () => { invalidations.delete(listener); }; },

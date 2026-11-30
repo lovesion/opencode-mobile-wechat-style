@@ -3,6 +3,7 @@
 import { buildV1Compatibility } from '@/shared/protocol/opencode/compat/v1/client';
 
 import { buildV2Client } from '@/shared/protocol/opencode/v2-client';
+import { connectionEndpoint } from '@/shared/protocol/opencode/client/endpoint';
 import { joinUrlPath, normalizeServerUrl } from '@/shared/contracts/server-url';
 import type { OpencodeConnectionSettings, ScopedOpencodeClient, ServerContract } from '@/shared/protocol/opencode/client/types';
 
@@ -30,12 +31,12 @@ export function withReadSignal(client: ScopedOpencodeClient, signal: AbortSignal
 }
 
 export function buildPtyWebSocketUrl(
-  settings: Pick<OpencodeConnectionSettings, 'serverUrl' | 'directory'>,
+  settings: Pick<OpencodeConnectionSettings, 'serverUrl' | 'directory' | 'endpointUrl'>,
   ptyId: string,
   options?: { ticket?: string; cursor?: string },
   contract: ServerContract = 'v2',
 ) {
-  const server = normalizeServerUrl(settings.serverUrl);
+  const server = normalizeServerUrl(connectionEndpoint(settings));
   if (!server.valid) {
     throw new Error('Cannot build a terminal URL from an invalid server URL.');
   }

@@ -48,7 +48,10 @@ export function createConnectionCommands(
   function saveProfile(settings: OpencodeConnectionSettings) {
     return mutateConnectionProfiles(async (profiles, save) => {
       const existing = findMatchingProfile(profiles, settings);
-      const profile = existing ?? { id: createProfileId(), name: getServerHostname(settings.serverUrl), serverUrl: settings.serverUrl, username: settings.username, connect: settings.connect, ...(settings.oidc ? { oidc: settings.oidc } : {}) };
+      const lanUrl = settings.lanUrl?.trim() || undefined;
+      const profile: ConnectionProfile = existing
+        ? { ...existing, lanUrl }
+        : { id: createProfileId(), name: getServerHostname(settings.serverUrl), serverUrl: settings.serverUrl, username: settings.username, connect: settings.connect, lanUrl, ...(settings.oidc ? { oidc: settings.oidc } : {}) };
       const previousPassword = existing ? await getProfilePassword(profile.id) : '';
       const previousHeaders = existing ? await getProfileHeaders(profile.id) : {};
       const previousCertificate = existing ? await getProfileCertificate(profile.id) : undefined;
@@ -64,6 +67,7 @@ export function createConnectionCommands(
         if (JSON.stringify(previousHeaders) !== JSON.stringify(headers)) await saveProfileHeaders(profile.id, headers);
         if (JSON.stringify(previousCertificate) !== JSON.stringify(certificate)) await saveProfileCertificate(profile.id, certificate);
         if (!existing) await save([...profiles, profile]);
+        else if (existing.lanUrl !== lanUrl) await save(profiles.map((entry) => entry.id === profile.id ? profile : entry));
       } catch (error) {
         if (existing) {
           await saveProfilePassword(profile.id, previousPassword, Boolean(settings.connect)).catch(() => undefined);

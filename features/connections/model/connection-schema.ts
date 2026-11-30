@@ -10,7 +10,7 @@ const oidcErrors: Record<OidcConfigError, string> = {
   issuer: 'oidcIssuer', clientId: 'oidcClientId', scopes: 'oidcScopes', tokenHeader: 'oidcTokenHeader', redirectUri: 'oidcRedirectUri',
 };
 export const connectionSchema = z.object({
-  name: z.string(), serverUrl: z.string(), username: z.string(), password: z.string(),
+  name: z.string(), serverUrl: z.string(), username: z.string(), password: z.string(), lanUrl: z.string(),
   headers: z.array(z.object({ name: z.string(), value: z.string() })),
   // The editor always carries the OIDC block; only an enabled block is
   // validated and only an enabled block is saved onto the connection.
@@ -20,6 +20,9 @@ export const connectionSchema = z.object({
 }).superRefine((draft, context) => {
   if (!draft.serverUrl.trim() || !isValidServerUrl(draft.serverUrl)) context.addIssue({
     code: 'custom', path: ['serverUrl'], message: `settings:connection.errors.${draft.serverUrl.trim() ? 'invalidUrl' : 'serverUrl'}`,
+  });
+  if (draft.lanUrl.trim() && !isValidServerUrl(draft.lanUrl)) context.addIssue({
+    code: 'custom', path: ['lanUrl'], message: 'settings:connection.errors.invalidUrl',
   });
   const parsed = parseConnectionHeaders(draft.headers);
   if (parsed.error) context.addIssue({ code: 'custom', path: ['headers'], message: `settings:connection.errors.${headerErrors[parsed.error]}` });

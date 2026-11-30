@@ -83,7 +83,8 @@
     "fields": {
       "serverUrl": "URL do servidor",
       "username": "Nome de usuário",
-      "password": "Senha"
+      "password": "Senha",
+      "lanUrl": "Endereço LAN (opcional)"
     },
     "errors": {
       "serverUrl": "Informe a URL do servidor.",
@@ -129,6 +130,7 @@
       "identify": "Insira as credenciais para identificar o servidor.",
       "customUsername": "Nome de usuário personalizado",
       "passwordHint": "Insira a senha do servidor.",
+      "lanUrlHint": "Usado automaticamente quando o telefone e o computador estão na mesma rede; caso contrário, o endereço principal é usado.",
       "optionalName": "Nome (opcional)",
       "nameHint": "Deixe em branco para usar o IP ou domínio do servidor.",
       "showPassword": "Mostrar senha",

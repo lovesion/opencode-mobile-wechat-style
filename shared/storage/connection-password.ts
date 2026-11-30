@@ -9,12 +9,14 @@ import { stripServerUrlCredentials } from '@/shared/contracts/server-url';
 
 const CONNECTION_PASSWORD_STORAGE_KEY = 'opencode-mobile.connection-password';
 
-type StoredConnectionSettings = Omit<OpencodeConnectionSettings, 'password' | 'headers' | 'certificate'>;
+type StoredConnectionSettings = Omit<OpencodeConnectionSettings, 'password' | 'headers' | 'certificate' | 'endpointUrl'>;
 
 // Everything that must stay out of AsyncStorage: credentials, gateway headers
-// and custom certificates. Each lives under its own protected store.
+// and custom certificates. Each lives under its own protected store. The LAN
+// endpoint override is runtime state too, so it is stripped as well; only the
+// configured `lanUrl` is persisted as non-secret profile metadata.
 export function withoutConnectionSecrets(settings: OpencodeConnectionSettings): StoredConnectionSettings {
-  const { password: _password, headers: _headers, certificate: _certificate, ...storedSettings } = settings;
+  const { password: _password, headers: _headers, certificate: _certificate, endpointUrl: _endpointUrl, ...storedSettings } = settings;
   return { ...storedSettings, serverUrl: stripServerUrlCredentials(storedSettings.serverUrl) };
 }
 

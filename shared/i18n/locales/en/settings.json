@@ -83,7 +83,8 @@
     "fields": {
       "serverUrl": "Server URL",
       "username": "Username",
-      "password": "Password"
+      "password": "Password",
+      "lanUrl": "LAN address (optional)"
     },
     "errors": {
       "serverUrl": "Enter the server URL.",
@@ -129,6 +130,7 @@
       "identify": "Enter credentials to identify the server.",
       "customUsername": "Custom username",
       "passwordHint": "Enter your server password.",
+      "lanUrlHint": "Used automatically when the phone and the computer are on the same network; otherwise the main address is used.",
       "optionalName": "Name (optional)",
       "nameHint": "Leave blank to use the server IP or domain.",
       "showPassword": "Show password",

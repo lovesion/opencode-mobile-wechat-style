@@ -83,7 +83,8 @@
     "fields": {
       "serverUrl": "サーバー URL",
       "username": "ユーザー名",
-      "password": "パスワード"
+      "password": "パスワード",
+      "lanUrl": "LAN アドレス（任意）"
     },
     "errors": {
       "serverUrl": "サーバー URL を入力してください。",
@@ -129,6 +130,7 @@
       "identify": "サーバーを識別するために認証情報を入力してください。",
       "customUsername": "カスタムユーザー名",
       "passwordHint": "サーバーのパスワードを入力してください。",
+      "lanUrlHint": "スマートフォンとコンピューターが同じネットワークにある場合に自動で使用されます。ない場合はメインのアドレスが使われます。",
       "optionalName": "名前（任意）",
       "nameHint": "空欄の場合はサーバーの IP またはドメインを使用します。",
       "showPassword": "パスワードを表示",

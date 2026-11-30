@@ -4,7 +4,7 @@ import { ACCENT_COLORS, THEME_MODES } from '@/shared/ui/theme/appearance';
 import type { OpencodeConnectionSettings } from '@/shared/protocol/opencode/client';
 import { parseConnectMetadata } from '@/shared/contracts/cloud-link';
 import { parseConnectionOidc } from '@/shared/contracts/connection-oidc';
-import { stripServerUrlCredentials } from '@/shared/contracts/server-url';
+import { isValidServerUrl, stripServerUrlCredentials } from '@/shared/contracts/server-url';
 import { normalizeWakePhrase } from '@/shared/platform/voice/wake-phrase';
 import { normalizeLocalCommandModel, normalizeLocalWakePhrase } from '@/shared/platform/voice/local-wake-word/types';
 import { normalizeAutoModelPreferences } from '@/shared/preferences/auto-model';
@@ -15,6 +15,7 @@ const ConnectionSettingsSchema = z.object({
   username: z.string().optional(),
   directory: z.string().optional(),
   password: z.string().optional(),
+  lanUrl: z.string().optional(),
   oidc: z.unknown().optional(),
   connect: z.unknown().optional(),
 });
@@ -29,6 +30,10 @@ export function parseConnectionSettings(raw: string): Partial<OpencodeConnection
     if (value[key] !== undefined) settings[key] = value[key];
   }
   if (settings.serverUrl) settings.serverUrl = stripServerUrlCredentials(settings.serverUrl);
+  if (value.lanUrl !== undefined) {
+    const lanUrl = stripServerUrlCredentials(value.lanUrl.trim());
+    if (isValidServerUrl(lanUrl)) settings.lanUrl = lanUrl;
+  }
   if (value.oidc !== undefined) {
     const oidc = parseConnectionOidc(value.oidc);
     if (oidc) settings.oidc = oidc;

@@ -83,6 +83,14 @@ export type OpencodeConnectionSettings = {
   // encrypted OIDC store, never in this object.
   oidc?: ConnectionOidc;
   connect?: ConnectMetadata;
+  // Optional same-network address (the machine's LAN URL). When reachable it is
+  // preferred over `serverUrl` and the tunnel stays as a transparent fallback.
+  // Persisted as non-secret profile metadata.
+  lanUrl?: string;
+  // Runtime-only transport override resolved at connect time: the probed LAN
+  // address when it answered, otherwise undefined (the primary URL is used).
+  // Never persisted; the connection identity stays keyed to `serverUrl`.
+  endpointUrl?: string;
 };
 
 // In the web E2E build the Playwright fixture sets this before app scripts run.
