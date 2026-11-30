@@ -64,6 +64,7 @@ export function getConnectionScope({ serverUrl, username }: ConnectionIdentity):
 
 type ConnectionUiIdentity = ConnectionIdentity & {
   connect?: { controlPlaneUrl: string; machineId: string };
+  lanUrl?: string;
 };
 
 /**

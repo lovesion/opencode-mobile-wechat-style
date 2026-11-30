@@ -163,6 +163,9 @@ export function ConnectionProfiles({ workspace, palette, onManageConnect, onPair
     // Editing the current, not-yet-saved connection only touches live settings.
     updateSettings({ serverUrl: values.serverUrl, username: values.username, password: values.password, headers: values.headers, certificate: values.certificate, oidc: values.oidc, lanUrl: values.lanUrl });
     setDialog(undefined);
+    // updateSettings() disables a manual connection so the settings take
+    // effect; bring it back with the updated settings so the LAN probe runs.
+    void registry.retry(getConnectionUiScope({ serverUrl: values.serverUrl, username: values.username, connect: settings.connect, lanUrl: values.lanUrl })).catch(() => undefined);
   }
 
   function renderRow({
@@ -318,6 +321,7 @@ export function ConnectionProfiles({ workspace, palette, onManageConnect, onPair
             headers: settings.headers ?? {},
             certificate: settings.certificate,
             oidc: settings.oidc,
+            lanUrl: settings.lanUrl,
           } : {
             name: dialog.profile.name,
             serverUrl: dialog.profile.serverUrl,
@@ -326,6 +330,7 @@ export function ConnectionProfiles({ workspace, palette, onManageConnect, onPair
             headers: dialog.headers,
             certificate: dialog.certificate,
             oidc: dialog.profile.oidc,
+            lanUrl: dialog.profile.lanUrl,
           }}
           onSubmit={handleDialogSubmit}
           onDismiss={() => { addedProfileId.current = undefined; setDialog(undefined); }}
