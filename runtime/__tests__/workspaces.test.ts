@@ -99,7 +99,7 @@ function mountWorkspaceConnections(entries: ConnectionRecord[], focusId: string,
   return { store, get value() { return driver.result.current; }, settle: settleReact, unmount: driver.unmount };
 }
 describe('multi-server contracts', () => {
-  it('keeps colliding session identities separate and interleaves by current/running/recency', async () => {
+  it('keeps colliding session identities separate and interleaves by running/recency', async () => {
     const connection = (id: string): ConnectionRecord => ({ ...workspaceEntry(id), id });
     const session = (id: string, updated: number) => ({ id, directory: '/same', title: id, time: { created: 0, updated } }) as import('@/shared/protocol/opencode/types').Session;
     const rows = librarySessions([connection('a'), connection('b')], [
@@ -109,7 +109,9 @@ describe('multi-server contracts', () => {
       a: { sessions: [session('idle', 1)], statuses: {} },
       b: { sessions: [session('busy', 2)], statuses: { busy: { type: 'busy' } } },
     }, [], { connectionId: 'a', projectPath: '/same' });
-    expect(rows.map((row: any) => [row.connectionId, row.sessionId])).toEqual([['a', 'same'], ['b', 'busy'], ['b', 'same'], ['a', 'idle']]);
+    // The current session is marked but not pinned: running rows float first,
+    // then recency, so opening a row cannot reorder the list by itself.
+    expect(rows.map((row: any) => [row.connectionId, row.sessionId])).toEqual([['b', 'busy'], ['b', 'same'], ['a', 'same'], ['a', 'idle']]);
     expect(rows.filter((row: any) => row.current)).toHaveLength(1);
   });
   it('omits connections that are not connected, including their favorites', async () => {
