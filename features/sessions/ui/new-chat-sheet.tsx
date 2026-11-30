@@ -18,7 +18,7 @@ import { useWorkspaceActions } from '@/runtime/workspace';
 import { useWorkspaceProjects } from '@/features/projects/index';
 import type { WorkspaceTarget } from '@/shared/contracts/workspace';
 
-export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceTarget; onClose: () => void }) {
+export function NewChatSheet({ target: initial, onClose, onCreated }: { target?: WorkspaceTarget; onClose: () => void; onCreated?: () => void }) {
   const { t } = useTranslation();
   const palette = usePalette();
   const { createChat, createChatInWorktree } = useWorkspaceActions();
@@ -90,6 +90,7 @@ export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceT
           name: name.trim() || undefined,
         });
         if (result.session) {
+          onCreated?.();
           onClose();
           return;
         }
@@ -112,6 +113,7 @@ export function NewChatSheet({ target: initial, onClose }: { target?: WorkspaceT
     setBusy('chat');
     try {
       await createChat({ connectionId: server.id, projectPath: effectiveCheckoutPath });
+      onCreated?.();
       onClose();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : t('chat:newChat.startChatFailed'));

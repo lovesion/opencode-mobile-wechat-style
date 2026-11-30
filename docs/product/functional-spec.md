@@ -84,7 +84,7 @@ A stale deep-link target that does not match any session returns a not-found err
 
 Manual behavior:
 
-- user opens `New chat` from the Chat header or the Chats overlay; the sheet mirrors `New terminal`, preselects the current server/project and lets the user choose another before confirming. The server selector is hidden with one configured connection. New worktree is listed first, followed by Local (main) and the remaining worktrees; the option list scrolls while Cancel and the confirm action stay pinned.
+- user opens `New chat` from the session list, the Chat header, or the Chats overlay; the sheet mirrors `New terminal`, preselects the current server/project and lets the user choose another before confirming. Every entry point uses the same sheet, so the session list cannot create a chat in a different project than the one the user picked. The server selector is hidden with one configured connection. New worktree is listed first, followed by Local (main) and the remaining worktrees; the option list scrolls while Cancel and the confirm action stay pinned.
 - creating a chat switches chat focus to the selected server/project and opens the new session there. The sheet closes once the server returns the new session ID; transcript content hydrates in the background.
 - user can open the Chats overlay from the Chat title to search, switch, favorite, and manage sessions; its header opens a second overlay to change project. Opening a chat commits the selection immediately and closes the overlay; transcript, diff, todo, and pending-interaction reads continue behind the chat skeleton.
 
@@ -608,6 +608,7 @@ Behavior:
 - on supported platforms, permission status is read from the system
 - Android users can be deep-linked to notification settings and battery-related settings
 - `Enable notifications` requests permission and refreshes status
+- `Strong alerts` and `Repeat reminders` switches decide how a needs-input alert is presented on this device. Strong alerts use the high-importance channel, sound, vibration, and the iOS time-sensitive level; repeat reminders post again after five and fifteen minutes while a prompt stays unanswered. Both default on and are stored per device, not per connection.
 - startup initializes notification handling without displaying a permission prompt
 - permission and background-task registration are re-read when the section opens and when the app returns to the foreground; the section has no manual refresh action
 
@@ -918,6 +919,9 @@ Behavior:
 - a record that belongs to another project is left in place instead of being cleared from the active project's session list, so switching projects cannot silently drop a completion. It is notified on return or by the background monitor.
 - completion and needs-input notifications carry a non-secret route payload (session, project, connection scope) so a tap reopens the owning connection, project, and session through the existing deep-link resolver
 - a locally observed needs-input alert fires once per block episode when a tracked task transitions to a permission or question prompt and the app is not foregrounded; each chat reuses one notification that is dismissed when the prompt is resolved, so approvals cannot leave stacked alerts. Requests this client will auto-approve do not alert, and resolving the prompt re-arms the next episode
+- the alert names what is blocked instead of a generic message: the permission action plus its first resource (command or file pattern), or the question/form title. Full message bodies and attachments stay out of the notification, and the Android channel keeps its content private on a secure lock screen
+- strong alerts are on by default: Android uses a high-importance channel with sound and vibration (heads-up), and iOS uses the time-sensitive interruption level. An install that predates the setting has its attention channel recreated at the configured importance because Android channel settings are immutable; a channel the user raised, lowered, or blocked in system settings is left alone
+- repeat reminders are on by default: while a prompt stays unanswered, two extra reminders are scheduled five and fifteen minutes after the first alert. Answering, rejecting, cancelling, settling the prompt, or tapping the alert cancels the reminders that have not fired yet. Both behaviors have switches in Settings → Notifications
 - on supported native platforms outside Expo Go, a background task checks pending sessions periodically, reuses a credential and session-status read per connection and project, and emits task-complete notifications; a record whose credentials cannot be resolved yet or whose reads fail is kept for a later run rather than discarded
 
 Parity implication:
@@ -948,8 +952,9 @@ Parity implication:
   termination end live monitoring. Android service timeouts leave a silent
   monitoring-paused result.
 - Android completion notifications use a silent channel, including the periodic
-  fallback; needs-input alerts use a separate default-importance channel. iOS
-  completion behavior is unchanged. Live activity requires a rebuilt
+  fallback; needs-input alerts use a separate attention channel whose importance
+  follows the `Strong alerts` switch (high by default, default importance when
+  off). iOS completion behavior is unchanged. Live activity requires a rebuilt
   native app and is disabled on web, Expo Go, and E2E runs.
 - a rewrite should preserve both in-app completion flushing and background completion checking
 
