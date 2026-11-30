@@ -82,16 +82,25 @@ export function createConnection({ queryClient, foreground, clock = systemClock 
 
   async function resolveEndpoint(settings: OpencodeConnectionSettings, signal: AbortSignal) {
     const candidate = lanEndpointCandidate(settings);
-    if (!candidate) return undefined;
-    if (!canReachLan(input?.getNetworkType?.() ?? networkType)) return undefined;
+    if (!candidate) {
+      console.warn(`[lan] no candidate (lanUrl=${settings.lanUrl ?? 'unset'})`);
+      return undefined;
+    }
+    const network = input?.getNetworkType?.() ?? networkType;
+    if (!canReachLan(network)) {
+      console.warn(`[lan] skipped on ${network}`);
+      return undefined;
+    }
     const controller = new AbortController();
     const abort = () => controller.abort();
     signal.addEventListener('abort', abort, { once: true });
     const timer = setTimeout(abort, LAN_PROBE_TIMEOUT_MS);
     try {
       const result = await probeConnection({ ...settings, serverUrl: candidate, lanUrl: undefined, endpointUrl: undefined }, controller.signal);
+      console.warn(`[lan] probe ${candidate} -> ${result.status}/${result.contract ?? ''}`);
       return result.status === 'detected' ? candidate : undefined;
-    } catch {
+    } catch (error) {
+      console.warn(`[lan] probe error ${String(error)}`);
       return undefined;
     } finally {
       clearTimeout(timer);
