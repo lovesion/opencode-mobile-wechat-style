@@ -106,7 +106,7 @@ export function useConnectionProfiles({ settings, switchConnection, updateSettin
     setProfiles(next);
     onSaved?.(profile, { password: values.password, headers: values.headers, certificate: values.certificate }, previous);
     if (previous && previous.id === findMatchingProfile(stored, latest.current.settings)?.id) {
-      latest.current.updateSettings({ serverUrl: values.serverUrl, username: values.username, password: values.password, headers: values.headers, certificate: values.certificate, oidc: values.oidc });
+      latest.current.updateSettings({ serverUrl: values.serverUrl, username: values.username, password: values.password, headers: values.headers, certificate: values.certificate, oidc: values.oidc, lanUrl: values.lanUrl });
     }
     return profile;
   })), [clearCapabilitiesSnapshots, mutate, onSaved, setProfiles]);

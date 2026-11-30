@@ -149,6 +149,11 @@ export function ConnectionProfiles({ workspace, palette, onManageConnect, onPair
       const profile = await save(values, currentDialog.profile.id);
       setExpandedKey(profile.id);
       setDialog(undefined);
+      // A saved manual profile proxies straight into the registry commands; the
+      // live settings update inside save() reconnects through `latest.current`.
+      if (getConnectionUiScope(profile) === getConnectionUiScope(settings) && registry.connections.find((entry) => entry.id === getConnectionUiScope(profile))?.enabled) {
+        void registry.retry(getConnectionUiScope(profile)).catch(() => undefined);
+      }
       return;
     }
 
