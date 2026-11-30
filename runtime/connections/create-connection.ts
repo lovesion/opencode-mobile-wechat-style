@@ -97,7 +97,7 @@ export function createConnection({ queryClient, foreground, clock = systemClock 
     const timer = setTimeout(abort, LAN_PROBE_TIMEOUT_MS);
     try {
       const result = await probeConnection({ ...settings, serverUrl: candidate, lanUrl: undefined, endpointUrl: undefined }, controller.signal);
-      console.warn(`[lan] probe ${candidate} -> ${result.status}/${result.contract ?? ''}`);
+      console.warn(`[lan] probe ${candidate} -> ${result.status}` + ('contract' in result ? `/${result.contract}` : ''));
       return result.status === 'detected' ? candidate : undefined;
     } catch (error) {
       console.warn(`[lan] probe error ${String(error)}`);
