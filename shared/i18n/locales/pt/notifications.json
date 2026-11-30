@@ -22,6 +22,7 @@
     "tasks": "{{count}} tarefas em andamento"
   },
   "attention": {
-    "channel": "Tarefa precisa de atenção"
+    "channel": "Tarefa precisa de atenção",
+    "body": "Precisa da sua resposta: {{detail}}"
   }
 }

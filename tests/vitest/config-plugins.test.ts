@@ -73,12 +73,16 @@ describe('Expo config plugins', () => {
     expect(fossResult.modResults.manifest.application[0].activity).toBeUndefined();
   });
 
-  it('removes the push entitlement while preserving other entitlements', async () => {
+  it('removes the push and time-sensitive entitlements while preserving others', async () => {
     const config = { mods: { ios: {} } };
     const plugin = withoutPushEntitlement(config);
     const result = await plugin.mods.ios.entitlements({
       ...plugin,
-      modResults: { 'aps-environment': 'development', 'com.apple.developer.associated-domains': ['applinks:example.test'] },
+      modResults: {
+        'aps-environment': 'development',
+        'com.apple.developer.usernotifications.time-sensitive': true,
+        'com.apple.developer.associated-domains': ['applinks:example.test'],
+      },
     });
     expect(result.modResults).toEqual({ 'com.apple.developer.associated-domains': ['applinks:example.test'] });
   });

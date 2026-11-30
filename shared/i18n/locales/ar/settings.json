@@ -322,7 +322,11 @@
     "batterySaver": "موفر البطارية",
     "batterySaverDescription": "يمكن أن يؤدي توفير شحن البطارية إلى تأخير التذكيرات.",
     "enabledFeedback": "تم تمكين الإخطارات على هذا الجهاز.",
-    "disabledFeedback": "لا تزال الإخطارات معطلة. افتح إعدادات النظام لتمكينها يدويًا."
+    "disabledFeedback": "لا تزال الإخطارات معطلة. افتح إعدادات النظام لتمكينها يدويًا.",
+    "strongAlerts": "تنبيهات قوية",
+    "strongAlertsDescription": "شعار منبثق وصوت واهتزاز للطلبات والأسئلة.",
+    "repeatAlerts": "تذكيرات متكررة",
+    "repeatAlertsDescription": "أعد التنبيه بعد 5 و15 دقيقة ما دام الطلب دون إجابة."
   },
   "voice": {
     "onDeviceInput": {

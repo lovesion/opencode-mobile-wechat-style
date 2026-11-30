@@ -13,10 +13,10 @@ import { isActivityCompletionManaged } from '@/shared/platform/activity-notifica
 import { i18n } from '@/shared/i18n/index';
 import { buildClient, detectServerContract, type OpencodeConnectionSettings } from '@/shared/protocol/opencode/client';
 import { parsePendingNotificationSessions, pendingNotificationKey, serializePendingNotificationSessions, type PendingNotificationSession } from '@/features/notifications/model/notification-pending';
+import { dismissAttentionNotification, scheduleAttentionNotification } from '@/features/notifications/services/attention-notifications';
 import { PENDING_NOTIFICATION_SESSIONS_STORAGE_KEY } from '@/shared/storage/keys';
 
 const TASK_FINISHED_CHANNEL_ID = 'task-finished-silent';
-const TASK_ATTENTION_CHANNEL_ID = 'task-attention';
 const CHAT_COMPLETION_TASK_NAME = 'opencode-chat-completion-monitor';
 const BACKGROUND_MINIMUM_INTERVAL_MINUTES = 15;
 
@@ -112,9 +112,9 @@ function buildTaskFinishedContent(title: string, body: string): Notifications.No
   };
 }
 
-// Non-secret routing payload shared by completion and attention notifications.
-// It mirrors the Android activity notification link so a tap opens the owning
-// connection, project, and session.
+// Non-secret routing payload for completion notifications. It mirrors the
+// Android activity notification link so a tap opens the owning connection,
+// project, and session.
 type NotificationRouteData = {
   sessionId: string;
   projectPath?: string;
@@ -158,52 +158,6 @@ async function scheduleTaskFinishedNotification(input: {
     input.sessionTitle?.trim() || i18n.t(failed ? 'notifications:taskFinished.failedBodyFallback' : 'notifications:taskFinished.bodyFallback'),
     input.data,
   );
-}
-
-async function configureAttentionChannelAsync() {
-  if (Platform.OS !== 'android' || !canUseNotifications()) {
-    return;
-  }
-
-  await Notifications.setNotificationChannelAsync(TASK_ATTENTION_CHANNEL_ID, {
-    name: i18n.t('notifications:attention.channel'),
-    importance: AndroidImportance.DEFAULT,
-  });
-}
-
-// One needs-input entry per chat: a new block episode updates the existing
-// notification instead of stacking another entry for the same session.
-function attentionNotificationIdentifier(connectionScope: string, sessionId: string) {
-  return `attention:${connectionScope}:${sessionId}`;
-}
-
-async function dismissAttentionNotification(connectionScope: string, sessionId: string) {
-  if (!canUseNotifications()) return;
-  await Notifications.dismissNotificationAsync(attentionNotificationIdentifier(connectionScope, sessionId)).catch(() => undefined);
-}
-
-async function scheduleAttentionNotification(pending: PendingNotificationSession) {
-  if (!canUseNotifications()) {
-    return;
-  }
-
-  try {
-    await configureAttentionChannelAsync();
-
-    await Notifications.scheduleNotificationAsync({
-      identifier: attentionNotificationIdentifier(pending.connectionScope, pending.sessionId),
-      content: {
-        title: pending.sessionTitle?.trim() || i18n.t('notifications:activity.untitled'),
-        body: i18n.t('notifications:activity.needsInput'),
-        sound: Platform.OS !== 'android',
-        data: routeData({ sessionId: pending.sessionId, projectPath: pending.projectPath, connectionScope: pending.connectionScope }),
-      },
-      trigger: Platform.OS === 'android' ? { channelId: TASK_ATTENTION_CHANNEL_ID } : null,
-    });
-  } catch (error) {
-    telemetry.warn('notification.schedule.failed', { kind: 'attention' });
-    throw error;
-  }
 }
 
 if (Platform.OS !== 'web' && !TaskManager.isTaskDefined(CHAT_COMPLETION_TASK_NAME)) {
@@ -453,10 +407,12 @@ export async function clearPendingAttention(connectionScope: string, sessionId: 
 
 // Local, best-effort needs-input alert for a task already tracked by this
 // connection. Callers must skip it while the app is foregrounded, where the
-// in-app prompt is already visible.
-export async function raisePendingAttention(connectionScope: string, sessionId: string, key: string) {
+// in-app prompt is already visible. `detail` names what is being asked (for
+// example the permission action or the question header) without including
+// prompt bodies that should not be readable on a locked screen.
+export async function raisePendingAttention(connectionScope: string, sessionId: string, key: string, detail?: string) {
   const pending = await claimPendingAttention(connectionScope, sessionId, key);
   if (!pending) return false;
-  await scheduleAttentionNotification(pending);
+  await scheduleAttentionNotification(pending, detail);
   return true;
 }

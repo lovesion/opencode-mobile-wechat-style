@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 
 import { notificationResponseKey, parseNotificationRoute } from '@/shared/contracts/notification-route';
+import { dismissAttentionNotification } from '@/features/notifications/services/attention-notifications';
 
 // Routes taps on locally scheduled completion/attention notifications through
 // the existing session deep-link resolver, so the connection, project and
@@ -20,6 +21,11 @@ export function useNotificationRoute() {
       const route = parseNotificationRoute(response.notification.request.content.data);
       if (!route) return;
       handled.current = key;
+      // Tapping the alert means the user is on the way to the prompt; stop the
+      // reminders that have not fired yet.
+      if (response.notification.request.identifier.startsWith('attention:') && route.connectionScope) {
+        void dismissAttentionNotification(route.connectionScope, route.sessionId).catch(() => undefined);
+      }
       router.push({
         pathname: '/session/[id]',
         params: {

@@ -18,7 +18,7 @@ const h = vi.hoisted(() => ({
   listener: undefined as ((state: string) => void) | undefined, appState: 'active',
   snapshot: undefined as unknown as ActivitySnapshot, granted: true, updates: [] as any[], dismissed: undefined as string | undefined,
   scope: undefined as string | undefined, tracked: [] as unknown[], cleared: [] as unknown[],
-  attention: [] as { sessionId: string; key: string }[], resolved: [] as string[], storage: new Map<string, string>(),
+  attention: [] as { sessionId: string; key: string }[], resolved: [] as string[], storage: new Map<string, string>(), scheduled: [] as any[],
   read: vi.fn<() => Promise<{ sessions: ActivitySnapshot['sessions']; statuses: ActivitySnapshot['statuses'] }>>(), stop: vi.fn(),
 }));
 
@@ -27,9 +27,11 @@ vi.mock('react-native', () => ({ Platform: { OS: 'android' }, AppState: {
   addEventListener: (_: string, listener: (state: string) => void) => { h.listener = listener; return { remove() { h.listener = undefined; } }; },
 } }));
 vi.mock('expo-notifications', () => ({
-  getPermissionsAsync: async () => ({ granted: h.granted }), AndroidImportance: { DEFAULT: 1 },
-  setNotificationChannelAsync: async () => {}, scheduleNotificationAsync: async () => 'id',
-  dismissNotificationAsync: async () => {},
+  getPermissionsAsync: async () => ({ granted: h.granted }), AndroidImportance: { DEFAULT: 1, HIGH: 2 }, AndroidNotificationVisibility: { PRIVATE: 2 },
+  AndroidNotificationPriority: { MAX: 'max' }, SchedulableTriggerInputTypes: { TIME_INTERVAL: 'timeInterval' },
+  setNotificationChannelAsync: async () => {}, getNotificationChannelAsync: async () => null, deleteNotificationChannelAsync: async () => {},
+  scheduleNotificationAsync: async (request: any) => { h.scheduled.push(request); return 'id'; },
+  dismissNotificationAsync: async () => {}, cancelScheduledNotificationAsync: async () => {},
 }));
 vi.mock('expo-router', () => ({ usePathname: () => '/' }));
 vi.mock('expo-constants', () => ({ default: {} }));
@@ -123,7 +125,7 @@ function foreground(state: string) {
 beforeEach(() => {
   clock = controlledClock();
   h.appState = 'active'; h.granted = true; h.dismissed = undefined;
-  h.updates = []; h.tracked = []; h.cleared = []; h.attention = []; h.resolved = []; h.stop.mockReset().mockResolvedValue(undefined);
+  h.updates = []; h.tracked = []; h.cleared = []; h.attention = []; h.resolved = []; h.scheduled = []; h.stop.mockReset().mockResolvedValue(undefined);
   h.snapshot = snapshot(); h.read.mockReset(); h.storage.clear();
   vi.stubGlobal('fetch', fetchDataPlane);
 });
@@ -277,9 +279,11 @@ describe('provider observer', () => {
   it('raises one needs-input alert while backgrounded and clears it when resolved', async () => {
     await mount();
     foreground('background');
-    notify({ type: 'permission.asked', data: { id: 'p1', sessionID: 'one' } });
+    notify({ type: 'permission.asked', data: { id: 'p1', sessionID: 'one', action: 'bash', resources: ['rm -rf build'] } });
     await settleReact();
     expect(h.attention).toEqual([{ sessionId: 'one', key: 'blocked' }]);
+    // The alert names the blocked action instead of a generic message.
+    expect(h.scheduled.at(0)?.content.body).toBe(i18n.t('notifications:attention.body', { detail: 'bash · rm -rf build' }));
     notify({ type: 'permission.replied', data: { sessionID: 'one', requestID: 'p1' } });
     await settleReact();
     expect(h.resolved).toContain('one');

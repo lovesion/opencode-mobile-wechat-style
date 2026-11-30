@@ -322,7 +322,11 @@
     "batterySaver": "Ahorro de batería",
     "batterySaverDescription": "El ahorro de batería puede retrasar los recordatorios.",
     "enabledFeedback": "Las notificaciones están activadas en este dispositivo.",
-    "disabledFeedback": "Las notificaciones siguen desactivadas. Abre los ajustes del sistema para activarlas manualmente."
+    "disabledFeedback": "Las notificaciones siguen desactivadas. Abre los ajustes del sistema para activarlas manualmente.",
+    "strongAlerts": "Alertas intensas",
+    "strongAlertsDescription": "Aviso emergente, sonido y vibración para aprobaciones y preguntas.",
+    "repeatAlerts": "Recordatorios repetidos",
+    "repeatAlertsDescription": "Volver a avisar a los 5 y 15 minutos mientras una solicitud siga sin responder."
   },
   "voice": {
     "onDeviceInput": {

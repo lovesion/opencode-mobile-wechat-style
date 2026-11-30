@@ -22,6 +22,7 @@
     "tasks": "{{count}} tasks running"
   },
   "attention": {
-    "channel": "Task needs attention"
+    "channel": "Task needs attention",
+    "body": "Needs your input: {{detail}}"
   }
 }

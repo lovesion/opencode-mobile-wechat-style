@@ -12,6 +12,10 @@ export const ACTIVE_PROJECT_STORAGE_KEY = 'opencode-mobile.active-project';
 // mistaken for a pre-onboarding upgrade. See features/onboarding/model/onboarding-state.ts.
 export const ONBOARDING_VERSION_STORAGE_KEY = 'opencode-mobile.onboarding-version';
 export const PENDING_NOTIFICATION_SESSIONS_STORAGE_KEY = 'opencode-mobile.pending-notification-sessions';
+// Device-local attention alert preferences (strong alerts, repeat reminders).
+// They affect only how this device presents a needs-input alert; the pending
+// completion records above stay the source of truth for what is blocked.
+export const NOTIFICATION_PREFERENCES_STORAGE_KEY = 'opencode-mobile.notification-preferences';
 export const FAVORITE_SESSIONS_STORAGE_KEY = 'opencode-mobile.favorite-sessions';
 // Device-local project archive markers, keyed by connection scope. An entry
 // only hides a matching server catalog path; it never creates a project row.

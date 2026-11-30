@@ -322,7 +322,11 @@
     "batterySaver": "Économiseur de batterie",
     "batterySaverDescription": "L'économiseur de batterie peut retarder les rappels.",
     "enabledFeedback": "Les notifications sont activées sur cet appareil.",
-    "disabledFeedback": "Les notifications sont toujours désactivées. Ouvrez les réglages système pour les activer manuellement."
+    "disabledFeedback": "Les notifications sont toujours désactivées. Ouvrez les réglages système pour les activer manuellement.",
+    "strongAlerts": "Alertes fortes",
+    "strongAlertsDescription": "Bannière, son et vibration pour les approbations et les questions.",
+    "repeatAlerts": "Rappels répétés",
+    "repeatAlertsDescription": "Rappeler après 5 et 15 minutes tant qu’une demande reste sans réponse."
   },
   "voice": {
     "onDeviceInput": {

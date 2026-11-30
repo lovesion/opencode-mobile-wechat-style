@@ -322,7 +322,11 @@
     "batterySaver": "Energiesparmodus",
     "batterySaverDescription": "Der Energiesparmodus kann Erinnerungen verzögern.",
     "enabledFeedback": "Benachrichtigungen sind auf diesem Gerät aktiviert.",
-    "disabledFeedback": "Benachrichtigungen sind weiterhin deaktiviert. Öffne die Systemeinstellungen, um sie manuell zu aktivieren."
+    "disabledFeedback": "Benachrichtigungen sind weiterhin deaktiviert. Öffne die Systemeinstellungen, um sie manuell zu aktivieren.",
+    "strongAlerts": "Starke Hinweise",
+    "strongAlertsDescription": "Banner, Ton und Vibration bei Freigaben und Fragen.",
+    "repeatAlerts": "Erinnerungen wiederholen",
+    "repeatAlertsDescription": "Erneut erinnern nach 5 und 15 Minuten, solange eine Anfrage unbeantwortet ist."
   },
   "voice": {
     "onDeviceInput": {

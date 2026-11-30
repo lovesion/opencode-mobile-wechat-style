@@ -22,6 +22,7 @@
     "tasks": "{{count}} Aufgaben laufen"
   },
   "attention": {
-    "channel": "Aufgabe erfordert Aufmerksamkeit"
+    "channel": "Aufgabe erfordert Aufmerksamkeit",
+    "body": "Eingabe erforderlich: {{detail}}"
   }
 }

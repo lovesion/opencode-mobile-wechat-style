@@ -22,6 +22,7 @@
     "tasks": "{{count}} 件のタスクを実行中"
   },
   "attention": {
-    "channel": "対応が必要なタスク"
+    "channel": "対応が必要なタスク",
+    "body": "対応が必要です：{{detail}}"
   }
 }

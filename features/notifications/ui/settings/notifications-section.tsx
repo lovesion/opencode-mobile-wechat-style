@@ -2,12 +2,14 @@ import { cn } from '@/shared/ui/cn';
 import { Text } from '@/shared/ui/text';
 import { Button } from '@/shared/ui/button';
 import { ListRow } from '@/shared/ui/list-row';
+import { Switch } from '@/shared/ui/switch';
 
 import { useTranslation } from 'react-i18next';
 import { Platform, View } from 'react-native';
 
 import { SettingTarget } from '@/shared/ui/settings/settings-panel';
 import type { NotificationDebugStatus } from '@/features/notifications/services/notifications';
+import { useNotificationPreferences } from '@/features/notifications/state/use-notification-preferences';
 import { Palette } from '@/shared/ui/settings/setting-rows';
 
 type NotificationsSectionProps = {
@@ -30,6 +32,7 @@ export function NotificationsSection({
   palette,
 }: NotificationsSectionProps) {
   const { t } = useTranslation();
+  const { preferences, update: updatePreferences } = useNotificationPreferences();
   const notificationsEnabled = Boolean(notificationStatus?.permissionGranted);
   const notificationStatusKey = !notificationStatus ? 'checking' : notificationsEnabled ? 'enabled' : 'needsSetup';
   const notificationStatusTone = !notificationStatus ? palette.icon : notificationsEnabled ? palette.success : palette.warning;
@@ -59,7 +62,32 @@ export function NotificationsSection({
           <SettingTarget label={t('settings:notifications.enable')}><Button disabled={notificationsEnabled} onPress={onEnableNotifications} variant="default"><Text>{t('settings:notifications.enable')}</Text></Button></SettingTarget>
           <SettingTarget label={t('settings:notifications.settings')}><Button onPress={onOpenNotificationSettings} variant="outline"><Text>{t('settings:notifications.settings')}</Text></Button></SettingTarget>
         </View>
-        <View className={cn(stylesClasses.infoListSection)}><SettingTarget label={t('settings:notifications.appSettings')}><ListRow title={t('settings:notifications.appSettings')} description={t('settings:notifications.appSettingsDescription')} titleStyle={{ color: palette.text }} descriptionStyle={{ color: palette.muted }} right={() => <Button onPress={onOpenAppSettings} variant="ghost"><Text>{t('common:actions.open')}</Text></Button>}></ListRow></SettingTarget>{Platform.OS === 'android' ? (
+        <View className={cn(stylesClasses.infoListSection)}>
+          <View className={cn(stylesClasses.preferenceRow)}>
+            <View className={cn(stylesClasses.preferenceCopy)}>
+              <Text className={cn("text-foreground")} variant="description">{t('settings:notifications.strongAlerts')}</Text>
+              <Text className={cn("text-muted-foreground")} variant="label">{t('settings:notifications.strongAlertsDescription')}</Text>
+            </View>
+            <Switch
+              testID="notifications-strong-alerts"
+              accessibilityLabel={t('settings:notifications.strongAlerts')}
+              checked={preferences.strongAlerts}
+              onCheckedChange={(strongAlerts) => void updatePreferences({ strongAlerts })}
+            />
+          </View>
+          <View className={cn(stylesClasses.preferenceRow)}>
+            <View className={cn(stylesClasses.preferenceCopy)}>
+              <Text className={cn("text-foreground")} variant="description">{t('settings:notifications.repeatAlerts')}</Text>
+              <Text className={cn("text-muted-foreground")} variant="label">{t('settings:notifications.repeatAlertsDescription')}</Text>
+            </View>
+            <Switch
+              testID="notifications-repeat-alerts"
+              accessibilityLabel={t('settings:notifications.repeatAlerts')}
+              checked={preferences.repeatAlerts}
+              onCheckedChange={(repeatAlerts) => void updatePreferences({ repeatAlerts })}
+            />
+          </View>
+          <SettingTarget label={t('settings:notifications.appSettings')}><ListRow title={t('settings:notifications.appSettings')} description={t('settings:notifications.appSettingsDescription')} titleStyle={{ color: palette.text }} descriptionStyle={{ color: palette.muted }} right={() => <Button onPress={onOpenAppSettings} variant="ghost"><Text>{t('common:actions.open')}</Text></Button>}></ListRow></SettingTarget>{Platform.OS === 'android' ? (
             <SettingTarget label={t('settings:notifications.batteryOptimization')}><ListRow title={t('settings:notifications.batteryOptimization')} description={t('settings:notifications.batteryOptimizationDescription')} titleStyle={{ color: palette.text }} descriptionStyle={{ color: palette.muted }} right={() => <Button disabled={!notificationsEnabled} onPress={onOpenBatterySettings} variant="ghost"><Text>{t('common:actions.open')}</Text></Button>}></ListRow></SettingTarget>
           ) : null}{Platform.OS === 'android' ? (
             <SettingTarget label={t('settings:notifications.batterySaver')}><ListRow title={t('settings:notifications.batterySaver')} description={t('settings:notifications.batterySaverDescription')} titleStyle={{ color: palette.text }} descriptionStyle={{ color: palette.muted }} right={() => <Button disabled={!notificationsEnabled} onPress={onOpenBatterySaverSettings} variant="ghost"><Text>{t('common:actions.open')}</Text></Button>}></ListRow></SettingTarget>
@@ -75,5 +103,7 @@ const stylesClasses = {
   "connectionStatusRow": "flex-row items-center gap-2.5",
   "connectionStatusDot": "w-2.5 h-2.5 rounded-full",
   "actionRow": "flex-row flex-wrap gap-2.5",
+  "preferenceRow": "flex-row items-center justify-between gap-3 py-2",
+  "preferenceCopy": "flex-1 gap-0.5",
   "infoListSection": "my-0"
 } as const;

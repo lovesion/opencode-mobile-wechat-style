@@ -25,9 +25,10 @@ const isFossVariant = appVariant === 'foss' || env('EXPO_PUBLIC_FOSS') === '1';
 const isE2EMode = env('EXPO_PUBLIC_E2E_MODE') === '1';
 const e2eServerUrl = env('EXPO_PUBLIC_E2E_SERVER_URL');
 // Free Apple "Personal Team" accounts cannot provision the Push Notifications
-// capability, so `expo-notifications`'s aps-environment entitlement blocks
-// on-device builds entirely for them. Strip it locally with this flag; CI and
-// paid-team builds must leave it unset so push notifications keep working.
+// capability or the Time Sensitive Notifications entitlement, so
+// `expo-notifications`'s aps-environment entitlement and the time-sensitive
+// key below block on-device builds entirely for them. Strip both locally with
+// this flag; CI and paid-team builds must leave it unset.
 const disablePushEntitlement = env('EXPO_IOS_DISABLE_PUSH_ENTITLEMENT') === '1';
 // Apple bundle identifiers are unique across every developer account, not just
 // per team. The published "app.getopencode.mobile" (and its ".dev" variant)
@@ -123,6 +124,12 @@ const config: ExpoConfig = {
     bundleIdentifier: iosBundleIdentifierOverride ?? (isDevelopmentVariant ? 'app.getopencode.mobile.dev' : 'app.getopencode.mobile'),
     buildNumber: '178',
     scheme: 'opencode',
+    // Lets needs-input alerts use the time-sensitive interruption level so they
+    // can break through Focus. Personal Team builds strip it with the config
+    // plugin below because the capability is unavailable there.
+    entitlements: {
+      'com.apple.developer.usernotifications.time-sensitive': true,
+    },
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
       NSPhotoLibraryUsageDescription: 'Allow OpenCode Mobile to access photos you choose to attach to chat messages.',

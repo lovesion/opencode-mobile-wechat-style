@@ -23,6 +23,7 @@ describe('background notification monitor', () => {
       __notificationsTestAsyncStorage: new Map(),
       __notificationsTestScheduled: [],
       __notificationsTestDismissed: [],
+      __notificationsTestCancelled: [],
       __notificationsTestBuilds: [],
       __notificationsTestResolutions: [],
       __notificationsTestResolver: () => undefined,
@@ -56,14 +57,20 @@ describe('background notification monitor', () => {
       registerTaskAsync: async () => {},
     }));
     vi.doMock('expo-notifications', () => ({
-      AndroidImportance: { DEFAULT: 3, LOW: 2 },
+      AndroidImportance: { DEFAULT: 3, LOW: 2, HIGH: 4 },
+      AndroidNotificationVisibility: { PRIVATE: 2 },
+      AndroidNotificationPriority: { MAX: 'max' },
+      SchedulableTriggerInputTypes: { TIME_INTERVAL: 'timeInterval' },
       setNotificationHandler: () => {},
       setNotificationChannelAsync: async () => {},
+      getNotificationChannelAsync: async () => null,
+      deleteNotificationChannelAsync: async () => {},
       async scheduleNotificationAsync(request: unknown) {
         g.__notificationsTestScheduled.push(request);
         return 'notification-id';
       },
       async dismissNotificationAsync(identifier: string) { g.__notificationsTestDismissed.push(identifier); },
+      async cancelScheduledNotificationAsync(identifier: string) { g.__notificationsTestCancelled.push(identifier); },
       getPermissionsAsync: async () => ({ granted: true, status: 'granted', canAskAgain: true }),
       requestPermissionsAsync: async () => ({ granted: true, status: 'granted', canAskAgain: true }),
     }));
@@ -293,17 +300,22 @@ describe('background notification monitor', () => {
 
     // Needs-input alerts reuse one identifier per chat and are dismissed when
     // the request is resolved, so repeated approvals cannot stack entries.
+    // Unanswered prompts get bounded reminders, and a resolved prompt cancels
+    // the reminders that have not fired yet.
     storage.clear(); g.__notificationsTestScheduled.length = 0; g.__notificationsTestDismissed.length = 0;
     await trackPendingTaskFinishedNotification(record('blocked'));
-    assert.equal(await raisePendingAttention(scopeA, 'blocked', 'blocked'), true);
-    const attention = g.__notificationsTestScheduled.at(-1);
-    assert.equal(attention.identifier, `attention:${scopeA}:blocked`);
-    assert.equal(attention.content.body, 'notifications:activity.needsInput');
+    const base = `attention:${scopeA}:blocked`;
+    assert.equal(await raisePendingAttention(scopeA, 'blocked', 'blocked', 'Bash · rm -rf build'), true);
+    const firstEpisode = g.__notificationsTestScheduled.slice(0);
+    assert.deepEqual(firstEpisode.map((entry: any) => entry.identifier), [base, `${base}:reminder-1`, `${base}:reminder-2`]);
+    assert.equal(firstEpisode[0].content.body, 'notifications:attention.body');
+    assert.deepEqual(firstEpisode.slice(1).map((entry: any) => [entry.trigger.type, entry.trigger.seconds]), [['timeInterval', 300], ['timeInterval', 900]]);
     assert.equal(await raisePendingAttention(scopeA, 'blocked', 'blocked'), false, 'one alert per block episode');
-    assert.equal(g.__notificationsTestScheduled.length, 1);
+    assert.equal(g.__notificationsTestScheduled.length, 3);
     assert.equal(await clearPendingAttention(scopeA, 'blocked'), true);
-    assert.equal(g.__notificationsTestDismissed.at(-1), attention.identifier);
+    assert.ok(g.__notificationsTestDismissed.includes(base));
     assert.equal(await raisePendingAttention(scopeA, 'blocked', 'blocked'), true, 'a later episode re-arms');
-    assert.equal(g.__notificationsTestScheduled.at(-1).identifier, attention.identifier, 'the same chat reuses one notification');
+    assert.equal(g.__notificationsTestScheduled.length, 6);
+    assert.equal(g.__notificationsTestScheduled[3].identifier, base, 'the same chat reuses one notification');
   });
 });

@@ -18,6 +18,7 @@ describe('iOS Personal Team config', () => {
     const production = loadConfig();
     assert.equal(production.ios.bundleIdentifier, 'app.getopencode.mobile');
     assert.equal(production.ios.infoPlist.NSPhotoLibraryUsageDescription, 'Allow OpenCode Mobile to access photos you choose to attach to chat messages.');
+    assert.equal(production.ios.entitlements['com.apple.developer.usernotifications.time-sensitive'], true);
     assert.ok(production.plugins.includes('expo-notifications'));
     assert.equal(production.plugins.some((plugin: unknown) => (plugin as Function).name === 'withoutPushEntitlement'), false);
     const imagePicker = production.plugins.find((plugin: unknown) => Array.isArray(plugin) && plugin[0] === 'expo-image-picker') as [string, Record<string, unknown>];
@@ -40,7 +41,11 @@ describe('iOS Personal Team config', () => {
 
     const configured = (stripEntitlement as (config: any) => any)({});
     const result = await configured.mods.ios.entitlements({
-      modResults: { 'aps-environment': 'development', 'com.apple.security.application-groups': ['group.example'] },
+      modResults: {
+        'aps-environment': 'development',
+        'com.apple.developer.usernotifications.time-sensitive': true,
+        'com.apple.security.application-groups': ['group.example'],
+      },
       ios: {},
     });
     assert.deepEqual({ ...result.modResults }, { 'com.apple.security.application-groups': ['group.example'] });

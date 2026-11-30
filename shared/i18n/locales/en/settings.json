@@ -322,7 +322,11 @@
     "batterySaver": "Battery saver",
     "batterySaverDescription": "Battery saver can delay reminders.",
     "enabledFeedback": "Notifications are enabled on this device.",
-    "disabledFeedback": "Notifications are still disabled. Open system settings to enable them manually."
+    "disabledFeedback": "Notifications are still disabled. Open system settings to enable them manually.",
+    "strongAlerts": "Strong alerts",
+    "strongAlertsDescription": "Heads-up banner, sound and vibration for approvals and questions.",
+    "repeatAlerts": "Repeat reminders",
+    "repeatAlertsDescription": "Remind you again after 5 and 15 minutes while a prompt is unanswered."
   },
   "voice": {
     "onDeviceInput": {

@@ -322,7 +322,11 @@
     "batterySaver": "חיסכון בסוללה",
     "batterySaverDescription": "חיסכון בסוללה יכול לעכב תזכורות.",
     "enabledFeedback": "הודעות מופעלות במכשיר זה.",
-    "disabledFeedback": "ההתראות עדיין מושבתות. פתח את הגדרות המערכת כדי להפעיל אותן באופן ידני."
+    "disabledFeedback": "ההתראות עדיין מושבתות. פתח את הגדרות המערכת כדי להפעיל אותן באופן ידני.",
+    "strongAlerts": "התראות חזקות",
+    "strongAlertsDescription": "באנר, צליל ורטט עבור אישורים ושאלות.",
+    "repeatAlerts": "תזכורות חוזרות",
+    "repeatAlertsDescription": "להזכיר שוב לאחר 5 ו־15 דקות כל עוד הבקשה ללא מענה."
   },
   "voice": {
     "onDeviceInput": {

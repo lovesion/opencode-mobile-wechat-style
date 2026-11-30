@@ -22,6 +22,7 @@
     "tasks": "{{count}} tareas en curso"
   },
   "attention": {
-    "channel": "Tarea que requiere atención"
+    "channel": "Tarea que requiere atención",
+    "body": "Se necesita tu intervención: {{detail}}"
   }
 }

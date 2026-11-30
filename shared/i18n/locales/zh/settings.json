@@ -322,7 +322,11 @@
     "batterySaver": "省电模式",
     "batterySaverDescription": "省电模式可能会延迟提醒。",
     "enabledFeedback": "此设备上的通知已启用。",
-    "disabledFeedback": "通知仍处于禁用状态。打开系统设置以手动启用。"
+    "disabledFeedback": "通知仍处于禁用状态。打开系统设置以手动启用。",
+    "strongAlerts": "强提醒",
+    "strongAlertsDescription": "审批和提问时弹出横幅、播放声音并振动。",
+    "repeatAlerts": "重复提醒",
+    "repeatAlertsDescription": "等待处理超过 5 分钟和 15 分钟时再次提醒。"
   },
   "voice": {
     "onDeviceInput": {

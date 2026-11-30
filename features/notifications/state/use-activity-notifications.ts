@@ -37,16 +37,38 @@ function eventData(event: OpencodeEvent): Record<string, unknown> {
 }
 
 // A permission or question request that should alert a backgrounded user.
-// Compatibility (v1) events are handled by the Android activity snapshot.
-function attentionTarget(event: OpencodeEvent): { sessionId?: string; key: string } {
-  const type = event.type === 'compatibility' ? event.payload.type : event.type;
-  const data = eventData(event);
-  if (type === 'permission.asked' || type === 'question.asked') {
-    return { sessionId: stringField(data.sessionID), key: 'blocked' };
+// Compatibility (v1) events are handled by the Android activity snapshot. The
+// detail names the requested action or question header so the alert says what
+// is blocked; request payloads (commands, file contents) stay out of the
+// notification body.
+function attentionDetail(type: string, data: Record<string, unknown>): string | undefined {
+  if (type === 'permission.asked') {
+    const resources = Array.isArray(data.resources)
+      ? data.resources.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      : [];
+    return [stringField(data.action).trim(), resources[0]?.trim()].filter(Boolean).join(' · ') || undefined;
+  }
+  if (type === 'question.asked') {
+    const questions = Array.isArray(data.questions) ? data.questions as Record<string, unknown>[] : [];
+    const first = questions[0];
+    return stringField(first?.header).trim() || stringField(first?.question).trim() || stringField(data.title).trim() || undefined;
   }
   if (type === 'form.created') {
     const form = data.form as Record<string, unknown> | undefined;
-    return { sessionId: stringField(form?.sessionID), key: 'blocked' };
+    return stringField(form?.title).trim() || undefined;
+  }
+  return undefined;
+}
+
+function attentionTarget(event: OpencodeEvent): { sessionId?: string; key: string; detail?: string } {
+  const type = event.type === 'compatibility' ? event.payload.type : event.type;
+  const data = eventData(event);
+  if (type === 'permission.asked' || type === 'question.asked') {
+    return { sessionId: stringField(data.sessionID), key: 'blocked', detail: attentionDetail(type, data) };
+  }
+  if (type === 'form.created') {
+    const form = data.form as Record<string, unknown> | undefined;
+    return { sessionId: stringField(form?.sessionID), key: 'blocked', detail: attentionDetail(type, data) };
   }
   return { key: 'blocked' };
 }
@@ -231,7 +253,7 @@ export function useActivityNotifications(input: Input) {
     // while JS is alive and only when the app is not already showing the prompt.
     const target = attentionTarget(event);
     if (target.sessionId && !latest.current.autoApprove && AppState.currentState !== 'active') {
-      void raisePendingAttention(latest.current.connectionScope, target.sessionId, target.key).catch(() => undefined);
+      void raisePendingAttention(latest.current.connectionScope, target.sessionId, target.key, target.detail).catch(() => undefined);
     }
     const resolved = settledSession(event);
     if (resolved) void clearPendingAttention(latest.current.connectionScope, resolved).catch(() => undefined);

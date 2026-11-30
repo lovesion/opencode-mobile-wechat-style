@@ -22,6 +22,7 @@
     "tasks": "{{count}} 个任务正在运行"
   },
   "attention": {
-    "channel": "任务需要处理"
+    "channel": "任务需要处理",
+    "body": "需要你处理：{{detail}}"
   }
 }

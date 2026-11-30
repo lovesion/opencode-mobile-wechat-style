@@ -322,7 +322,11 @@
     "batterySaver": "バッテリー節約",
     "batterySaverDescription": "バッテリー節約機能はリマインダーを遅延させる場合があります。",
     "enabledFeedback": "このデバイスで通知が有効になっています。",
-    "disabledFeedback": "通知はまだ無効です。手動で有効にするにはシステム設定を開いてください。"
+    "disabledFeedback": "通知はまだ無効です。手動で有効にするにはシステム設定を開いてください。",
+    "strongAlerts": "強い通知",
+    "strongAlertsDescription": "承認や質問のときにバナー表示・音・振動で知らせます。",
+    "repeatAlerts": "リマインダーを繰り返す",
+    "repeatAlertsDescription": "未回答のまま 5 分・15 分経過したら再通知します。"
   },
   "voice": {
     "onDeviceInput": {

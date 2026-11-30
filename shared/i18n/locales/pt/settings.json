@@ -322,7 +322,11 @@
     "batterySaver": "Economia de bateria",
     "batterySaverDescription": "A economia de bateria pode atrasar os lembretes.",
     "enabledFeedback": "As notificações estão ativadas neste dispositivo.",
-    "disabledFeedback": "As notificações ainda estão desativadas. Abra as configurações do sistema para ativá-las manualmente."
+    "disabledFeedback": "As notificações ainda estão desativadas. Abra as configurações do sistema para ativá-las manualmente.",
+    "strongAlerts": "Alertas fortes",
+    "strongAlertsDescription": "Banner, som e vibração para aprovações e perguntas.",
+    "repeatAlerts": "Lembretes repetidos",
+    "repeatAlertsDescription": "Avisar novamente após 5 e 15 minutos enquanto um pedido estiver sem resposta."
   },
   "voice": {
     "onDeviceInput": {
